@@ -8,7 +8,8 @@
   import { ExportModal } from './features/export';
   import { LyricsModal } from './features/lyrics';
   import { PlaylistModal } from './features/playlist';
-  import { KieSongModal } from './features/kie';
+  import { KieStudioPage } from './features/kiestudio';
+  import { fontManager } from './features/texts';
   import { TracklistGenerator } from './features/tracklist';
   import { LicenseModal } from './features/licensing';
   import { sweepOpfsTempFiles } from './lib/utils/storage';
@@ -18,7 +19,6 @@
   let exportModalRef: ReturnType<typeof ExportModal>;
   let lyricsModalRef: ReturnType<typeof LyricsModal>;
   let playlistModalRef: ReturnType<typeof PlaylistModal>;
-  let kieModalRef: ReturnType<typeof KieSongModal>;
   let licenseModalRef: ReturnType<typeof LicenseModal>;
 
   export function openExport() {
@@ -31,10 +31,6 @@
 
   export function openPlaylist() {
     playlistModalRef?.open();
-  }
-
-  export function openKie() {
-    kieModalRef?.open();
   }
 
   export function openLicense() {
@@ -109,6 +105,8 @@
 
     {#if projectStore.activeTab === 'tracklist-png'}
       <TracklistGenerator />
+    {:else if projectStore.activeTab === 'kie-studio'}
+      <KieStudioPage />
     {:else}
       <main class="flex-1 flex flex-col min-w-0 bg-neutral-950 overflow-hidden">
         <PreviewCanvas />
@@ -117,13 +115,12 @@
     {/if}
   </div>
 
-  {#if projectStore.activeTab !== 'tracklist-png'}
+  {#if projectStore.activeTab !== 'tracklist-png' && projectStore.activeTab !== 'kie-studio'}
     <Timeline onOpenPlaylist={openPlaylist} onOpenExport={openExport} />
   {/if}
   <ExportModal bind:this={exportModalRef} onOpenLicense={openLicense} />
   <LyricsModal bind:this={lyricsModalRef} />
-  <PlaylistModal bind:this={playlistModalRef} onOpenKie={openKie} />
-  <KieSongModal bind:this={kieModalRef} />
+  <PlaylistModal bind:this={playlistModalRef} />
   <LicenseModal bind:this={licenseModalRef} />
 </div>
 

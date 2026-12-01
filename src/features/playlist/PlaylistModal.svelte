@@ -9,11 +9,8 @@
     ListMusic, 
     X, 
     RotateCcw,
-    Sparkles,
     Volume2
   } from '@lucide/svelte';
-
-  let { onOpenKie }: { onOpenKie?: () => void } = $props();
 
   let isOpen = $state(false);
   let fileInput = $state<HTMLInputElement | null>(null);
@@ -102,15 +99,6 @@
             Tambah MP3 / WAV
           </button>
 
-          {#if onOpenKie}
-            <button 
-              onclick={() => onOpenKie?.()}
-              class="px-3 py-1.5 rounded-lg bg-fuchsia-500 hover:bg-fuchsia-400 text-neutral-950 font-semibold text-xs flex items-center gap-1.5 shadow-md shadow-fuchsia-500/20 transition-all active:scale-95 cursor-pointer"
-            >
-              <Sparkles class="w-3.5 h-3.5" />
-              Buat Lagu (Kie)
-            </button>
-          {/if}
 
           <input 
             bind:this={fileInput} 
@@ -190,7 +178,7 @@
           <div class="p-10 border border-dashed border-neutral-800 rounded-2xl text-center space-y-2">
             <Music class="w-8 h-8 text-neutral-600 mx-auto" />
             <div class="text-neutral-300 font-semibold text-sm">Belum Ada Lagu yang Diimpor</div>
-            <p class="text-neutral-500 text-xs max-w-sm mx-auto">Klik tombol "Tambah MP3 / WAV" di atas untuk menambahkan daftar lagu yang ingin digabung menjadi visualizer, atau buat lagu baru dengan AI lewat "Buat Lagu (Kie)".</p>
+            <p class="text-neutral-500 text-xs max-w-sm mx-auto">Klik tombol "Tambah MP3 / WAV" di atas untuk menambahkan daftar lagu yang ingin digabung menjadi visualizer, atau buat lagu baru dengan AI lewat menu "Kie Studio" di sidebar kiri.</p>
           </div>
         {/if}
       </div>

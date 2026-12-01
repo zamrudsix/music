@@ -1,14 +1,20 @@
-## [Unreleased] - 2026-12-01 (Kie.ai)
+## [Unreleased] - 2026-12-01 (Kie Studio)
 
-### ✨ Fitur Baru — Buat Lagu dari Kie.ai
-- Tombol **"Buat Lagu (Kie)"** di Playlist Manager membuka studio pembuat lagu AI (Suno via Kie.ai).
-- Mode **Otomatis** (cukup deskripsi) dan **Kustom** (judul + style + lirik). Model V5 / V4.5+ / V4.5 / V4 / V3.5.
-- Opsi: Instrumental, Negative tags, Vokal pria/wanita, Kekuatan style & Keanehan (Auto atau manual), Persona ID.
-- Setiap pembuatan menghasilkan **2 lagu**. Hasil masuk **Library**: putar pratinjau, **pilih beberapa lagu**, lalu
-  **Tambah ke Playlist** (diunduh dan dimasukkan sekali jalan, tersimpan di proyek). Ada tombol Buka, Ulang, Hapus.
-- Proses berjalan di latar belakang dan **dilanjutkan otomatis** jika aplikasi ditutup lalu dibuka lagi.
-- Catatan: file di server Kie hanya disimpan 14 hari, jadi tambahkan ke Playlist agar tidak hilang.
-- API key disimpan lokal (localStorage). Kode: `src/features/kie/`.
+### ✨ Kie Studio — halaman sendiri, bukan lagi di Playlist
+- Menu baru **Kie Studio** di sidebar kiri (ikon sendiri, di bawah **PNG Export**). Tombol "Buat Lagu (Kie)" di Playlist Manager dihapus.
+- Layout 3 panel seperti poncomodslagu: **Komposer · Library · Detail**, plus **pemutar** di bawah. Tema hitam-emas.
+- Komposer: Instrumental/Vokal, model **V6 / V6 Mini / V6 Wild**, gender vokal, judul, lirik dengan **tag sekali klik**, 90+ **style preset**
+  per kategori + **booster** + **Acak Ramuan**, Negative Tags (Anti-klise), dan **Studio Lab** (Variasi, Kekuatan Style, Keanehan,
+  Durasi Target, Persona/Voice ID).
+- **Banyak API key** + saldo kredit tersinkron otomatis (1 task = 12 kredit = 2 versi lagu A & B, keduanya masuk Library).
+- Generate tanpa menunggu: banyak task jalan paralel di latar belakang, dan dilanjutkan otomatis bila aplikasi ditutup lalu dibuka lagi.
+- Library: cari, filter Disukai, putar, unduh, **Ulang** (muat parameter ke Komposer), hapus.
+- **Ke Playlist**: lagu (satu per satu atau beberapa sekaligus lewat centang) diunduh dan dimasukkan ke Playlist proyek untuk visualizer.
+- Data lama (API key & lagu dari modal Kie versi sebelumnya) dimigrasikan otomatis sekali.
+- Kode: `src/features/kiestudio/`. API memakai endpoint yang sama dengan poncomodslagu (`/api/v1/jobs/createTask`, `/jobs/recordInfo`, `/chat/credit`).
+
+### 🔧 Perbaikan
+- `App.svelte` memakai `fontManager` tanpa import, sehingga `onMount` berhenti dengan ReferenceError sebelum `loadFromDB()` dan pasang pengaman tab. Import ditambahkan.
 
 ## [Unreleased] - 2026-12-01
 

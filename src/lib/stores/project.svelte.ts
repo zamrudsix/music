@@ -378,7 +378,7 @@ class ProjectState {
 
   currentTime = $state<number>(0);
   isPlaying = $state<boolean>(false);
-  activeTab = $state<'background' | 'particles' | 'spectrum' | 'lyrics' | 'images' | 'texts' | 'tracklist-overlay' | 'tracklist-png' | 'export'>('background');
+  activeTab = $state<'background' | 'particles' | 'spectrum' | 'lyrics' | 'images' | 'texts' | 'tracklist-overlay' | 'tracklist-png' | 'kie-studio' | 'export'>('background');
   selectedLayer = $state<string | null>(null);
   audioBuffer = $state<AudioBuffer | null>(null);
   beats = $state<number[]>([]);

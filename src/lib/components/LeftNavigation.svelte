@@ -2,6 +2,7 @@
   import { projectStore } from '../stores/project.svelte';
   import { featureRegistry } from '../../app/registry/featureRegistry';
   import { Download } from '@lucide/svelte';
+  import { KieIcon } from '../../features/kiestudio';
 
   const items = [
     ...featureRegistry.map((f) => ({
@@ -15,6 +16,9 @@
       icon: Download,
     },
   ];
+
+  // Kie Studio: halaman sendiri (bukan bagian playlist), ikon khusus di bawah PNG Export.
+  const kieActive = $derived(projectStore.activeTab === 'kie-studio');
 </script>
 
 <aside class="w-[72px] shrink-0 bg-neutral-950/90 border-r border-neutral-800/80 flex flex-col items-center py-3 gap-1 z-20 select-none backdrop-blur-md overflow-y-auto no-scrollbar">
@@ -51,4 +55,24 @@
       </span>
     </button>
   {/each}
+
+  <div class="w-9 h-px bg-neutral-800/90 my-1.5 shrink-0"></div>
+
+  <button
+    onclick={() => (projectStore.activeTab = 'kie-studio')}
+    class={`w-[60px] h-[58px] rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative group shrink-0 ${
+      kieActive
+        ? 'bg-neutral-900 shadow-md shadow-amber-500/10 border border-amber-500/30'
+        : 'text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900/50'
+    }`}
+    title="Kie Studio — buat lagu AI (Kie.ai)"
+  >
+    {#if kieActive}
+      <span class="absolute left-0 top-2 bottom-2 w-1 bg-gradient-to-b from-amber-300 to-amber-500 rounded-r-full shadow-sm shadow-amber-400/50"></span>
+    {/if}
+    <KieIcon name="logo" class={`w-5 h-5 transition-transform group-hover:scale-110 ${kieActive ? 'text-amber-300' : 'text-amber-400/80'}`} />
+    <span class={`text-[10px] font-medium tracking-tight truncate max-w-[56px] text-center ${kieActive ? 'text-amber-200 font-semibold' : 'text-neutral-400'}`}>
+      Kie Studio
+    </span>
+  </button>
 </aside>
