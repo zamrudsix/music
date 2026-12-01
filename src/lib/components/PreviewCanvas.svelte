@@ -227,10 +227,10 @@
     particles.updateAndRender(ctx, projectStore.project.overlays.particle, beatFactor, projectStore.isPlaying, currentFreq);
     if (projectStore.project.overlays.spectrums && projectStore.project.overlays.spectrums.length > 0) {
       for (let i = 0; i < projectStore.project.overlays.spectrums.length; i++) {
-        spectrum.render(ctx, width, height, projectStore.project.overlays.spectrums[i], currentFreq, beatFactor);
+        spectrum.render(ctx, width, height, projectStore.project.overlays.spectrums[i], currentFreq, beatFactor, projectStore.currentTime);
       }
     } else if (projectStore.project.overlays.spectrum) {
-      spectrum.render(ctx, width, height, projectStore.project.overlays.spectrum, currentFreq, beatFactor);
+      spectrum.render(ctx, width, height, projectStore.project.overlays.spectrum, currentFreq, beatFactor, projectStore.currentTime);
     }
     lyrics.render(
       ctx, 

@@ -1,3 +1,26 @@
+## [Unreleased] - 2026-12-01
+
+### ✨ Fitur Baru — Spectrum 3D (Sinkron Lagu)
+Kategori baru **"3D Viral 2026 (Sinkron Lagu)"** di dropdown Style Visualizer, berisi 11 model 3D:
+- **3D Spike Sphere** — bola inti dengan duri frekuensi, berdenyut di setiap beat.
+- **3D Particle Globe** — globe partikel + 2 cincin satelit orbit.
+- **3D Liquid Orb** — orb cair wireframe ala voice-orb, bergelombang mengikuti loudness.
+- **3D Synthwave Terrain** — gunung neon + matahari retro, scroll mengikuti riwayat spektrum lagu.
+- **3D Ridgeline Pulse** — garis-garis lanskap bergaya "Unknown Pleasures".
+- **3D Bar City** — kota bar 3D, gelombang riak keluar dari tengah di tiap beat.
+- **3D Cylinder Bars** — bar melingkar dengan pantulan lantai kaca.
+- **3D Tunnel Rings** — terowongan ring bergerak maju, dinding ikut spektrum.
+- **3D Crystal Core** — kristal low-poly yang pecah keluar saat beat + shell wireframe.
+- **3D Galaxy Vortex** — galaksi spiral 2.800 bintang, rotasi diferensial.
+- **3D Torus Pulse** — donat wireframe yang tebal-tipisnya mengikuti spektrum.
+
+### 🎧 Cara model 3D mengikuti lagu
+- Semua animasi memakai **waktu lagu** (bukan jam sistem), jadi rotasi/scroll **berhenti saat pause** dan
+  **tepat sinkron di video hasil export** meskipun export dirender lebih cepat dari real-time.
+- Kecepatan putar dipengaruhi loudness + beat; ukuran inti/ripple dipicu beat map; bentuk dipengaruhi 64 band spektrum.
+- `SpectrumRenderer.render()` menerima parameter opsional `songTime` (Preview & render worker sudah mengirimnya).
+- Kode baru ada di `src/features/spectrum/spectrum3d.ts` (Canvas 2D murni, tanpa dependensi baru, tanpa alokasi per frame).
+
 ## [v4.3.25] - 2026-11-20
 
 ### 🔧 Perbaikan

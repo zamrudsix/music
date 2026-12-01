@@ -1,4 +1,20 @@
 export const SPECTRUM_STYLE_CATEGORIES = [
+  {
+    category: '3D Viral 2026 (Sinkron Lagu)',
+    styles: [
+      '3D Spike Sphere',
+      '3D Particle Globe',
+      '3D Liquid Orb',
+      '3D Synthwave Terrain',
+      '3D Ridgeline Pulse',
+      '3D Bar City',
+      '3D Cylinder Bars',
+      '3D Tunnel Rings',
+      '3D Crystal Core',
+      '3D Galaxy Vortex',
+      '3D Torus Pulse',
+    ],
+  },
   { category: 'Ponco Visualizer Collection (30)', styles: [
       'Classic Spectrum Visualizer',
       'Rainbow Equalizer Visualizer',

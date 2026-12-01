@@ -856,10 +856,10 @@ self.onmessage = async (e: MessageEvent<RenderRequest | { type: 'CANCEL' }>) => 
         particles.updateAndRender(ctx, project.overlays.particle, rawBeatFactor, true, currentFreq);
         if (project.overlays.spectrums && project.overlays.spectrums.length > 0) {
           for (let sIdx = 0; sIdx < project.overlays.spectrums.length; sIdx++) {
-            spectrum.render(ctx, width, height, project.overlays.spectrums[sIdx], currentFreq, rawBeatFactor);
+            spectrum.render(ctx, width, height, project.overlays.spectrums[sIdx], currentFreq, rawBeatFactor, currentTime);
           }
         } else if (project.overlays.spectrum) {
-          spectrum.render(ctx, width, height, project.overlays.spectrum, currentFreq, rawBeatFactor);
+          spectrum.render(ctx, width, height, project.overlays.spectrum, currentFreq, rawBeatFactor, currentTime);
         }
         lyrics.render(
           ctx,

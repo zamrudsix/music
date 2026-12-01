@@ -1,4 +1,5 @@
 import type { SpectrumConfig } from '../../lib/types/project';
+import { Spectrum3DRenderer, isSpectrum3DStyle } from './spectrum3d';
 
 // Color palette presets for multi-color spectrum styles
 const RAINBOW_PALETTE = ['#f43f5e', '#f97316', '#fbbf24', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7'];
@@ -10,6 +11,9 @@ const PRISM_PALETTE = ['#e0e7ff', '#a5b4fc', '#818cf8', '#6366f1', '#4f46e5'];
 const PONCO_SPECTRUM_STYLE_MAP: Record<string, string> = {"Classic Spectrum Visualizer": "bars", "Rainbow Equalizer Visualizer": "Bars Rainbow", "Circular Spectrum Visualizer": "circular", "Radial Spectrum Visualizer": "Radial", "Neon Waveform Visualizer": "neon-wave", "3D Spectrum Visualizer": "Cyber Grid", "Particle Visualizer": "Starburst", "Neon Tunnel Visualizer": "Deep Tunnel", "Line Waveform Visualizer": "Graph Thin", "Dot Matrix Visualizer": "LED Classic", "Minimal Bars Visualizer": "Bars Thin", "Oscilloscope Visualizer": "waveform", "Pulse Rings Visualizer": "pulse-rings", "Liquid Wave Visualizer": "Ripple Waves", "Geometric Visualizer": "Kaleidoscope", "Fire Spectrum Visualizer": "LED Fire", "Aurora Visualizer": "Aurora", "Orbit Visualizer": "Orbit Rings", "3D Wave Mesh Visualizer": "Sine Sphere", "Laser Visualizer": "Neon Pulse", "Plasma Wave Visualizer": "Plasma Ring", "Galaxy Spectrum Visualizer": "Bars Galaxy", "Digital Glitch Visualizer": "Matrix Rain", "DNA Audio Visualizer": "DNA Helix", "Infinity Loop Visualizer": "Infinity Loop", "LED Wall Equalizer": "LED Prism", "VU Meter Visualizer": "LED Classic", "Holographic Spectrum Visualizer": "Plasma Orb", "Electric Lightning Visualizer": "Lichtenberg Tree", "Water Ripple Visualizer": "Sonic Ripple"};
 
 export class SpectrumRenderer {
+  // Song-synced pseudo-3D styles live in their own module (deterministic, export-safe)
+  private fx3d = new Spectrum3DRenderer();
+
   // Reusable static Uint8Array mirror buffer to guarantee zero heap allocation per frame
   private mirrorBuffer = new Uint8Array(512);
 
@@ -19,7 +23,8 @@ export class SpectrumRenderer {
     height: number,
     config: SpectrumConfig,
     frequencies: Uint8Array,
-    rawBeatFactor: number = 1.0
+    rawBeatFactor: number = 1.0,
+    songTime?: number
   ) {
     if (!config.enabled || frequencies.length === 0) return;
 
@@ -57,7 +62,10 @@ export class SpectrumRenderer {
     const style = PONCO_SPECTRUM_STYLE_MAP[config.style] || config.style;
 
     // Dispatch by category / family to maximize Canvas 2D render speed
-    if (style === 'Orbit Rings' || style === 'Pulse Spikes' || style === 'Frequency Ribbons' || style === 'Beat Orbs' || style === 'Sonic Ripple') {
+    if (isSpectrum3DStyle(style)) {
+      // 3D styles read the raw analyzer bins (mirror is meaningless for 3D shapes) and the song clock
+      this.fx3d.render(ctx, width, height, posX, posY, scale, scaleFactor, config, frequencies, beatFactor, songTime, style);
+    } else if (style === 'Orbit Rings' || style === 'Pulse Spikes' || style === 'Frequency Ribbons' || style === 'Beat Orbs' || style === 'Sonic Ripple') {
       this.renderNewUnique(ctx, width, height, posX, posY, scale, scaleFactor, config, freqData, count, beatFactor, style);
     } else if (this.isBarsFamily(style)) {
       this.renderBars(ctx, width, height, posX, posY, scale, scaleFactor, config, freqData, count, spectrumBeatMultiplier, style);

@@ -356,7 +356,18 @@ export type SpectrumStyle =
   | 'Mobius Ribbon'
   | 'Sonoluminescence'
   | 'Lichtenberg Tree'
-  | 'Rubens Soundtube';
+  | 'Rubens Soundtube'
+  | '3D Spike Sphere'
+  | '3D Particle Globe'
+  | '3D Liquid Orb'
+  | '3D Synthwave Terrain'
+  | '3D Ridgeline Pulse'
+  | '3D Bar City'
+  | '3D Cylinder Bars'
+  | '3D Tunnel Rings'
+  | '3D Crystal Core'
+  | '3D Galaxy Vortex'
+  | '3D Torus Pulse';
 
 export interface SpectrumConfig {
   id?: string;
