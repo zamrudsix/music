@@ -1,5 +1,6 @@
 import type { SpectrumConfig } from '../../lib/types/project';
 import { Spectrum3DRenderer, isSpectrum3DStyle } from './spectrum3d';
+import { GenreSpectrumRenderer, isGenreSpectrumStyle } from './genreSpectrum';
 
 // Color palette presets for multi-color spectrum styles
 const RAINBOW_PALETTE = ['#f43f5e', '#f97316', '#fbbf24', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7'];
@@ -13,6 +14,8 @@ const PONCO_SPECTRUM_STYLE_MAP: Record<string, string> = {"Classic Spectrum Visu
 export class SpectrumRenderer {
   // Song-synced pseudo-3D styles live in their own module (deterministic, export-safe)
   private fx3d = new Spectrum3DRenderer();
+  // EDM / Reggae / Jazz styles (song-clock driven, export-safe)
+  private fxGenre = new GenreSpectrumRenderer();
 
   // Reusable static Uint8Array mirror buffer to guarantee zero heap allocation per frame
   private mirrorBuffer = new Uint8Array(512);
@@ -65,6 +68,8 @@ export class SpectrumRenderer {
     if (isSpectrum3DStyle(style)) {
       // 3D styles read the raw analyzer bins (mirror is meaningless for 3D shapes) and the song clock
       this.fx3d.render(ctx, width, height, posX, posY, scale, scaleFactor, config, frequencies, beatFactor, songTime, style);
+    } else if (isGenreSpectrumStyle(style)) {
+      this.fxGenre.render(ctx, width, height, posX, posY, scale, scaleFactor, config, frequencies, beatFactor, songTime, style);
     } else if (style === 'Orbit Rings' || style === 'Pulse Spikes' || style === 'Frequency Ribbons' || style === 'Beat Orbs' || style === 'Sonic Ripple') {
       this.renderNewUnique(ctx, width, height, posX, posY, scale, scaleFactor, config, freqData, count, beatFactor, style);
     } else if (this.isBarsFamily(style)) {

@@ -20,6 +20,37 @@
       onchange={() => projectStore.saveToDB(500)}
       class="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-2 text-neutral-200 focus:border-cyan-500 outline-none cursor-pointer"
     >
+      <optgroup label="🎧 EDM">
+      <option value="EDM Laser Sparks">EDM Laser Sparks</option>
+      <option value="EDM Bass Drop Burst">EDM Bass Drop Burst</option>
+      <option value="EDM Neon Rain">EDM Neon Rain</option>
+      <option value="EDM Confetti Cannon">EDM Confetti Cannon</option>
+      <option value="EDM Strobe Dots">EDM Strobe Dots</option>
+      <option value="EDM Rising Orbs">EDM Rising Orbs</option>
+      <option value="EDM Light Streaks">EDM Light Streaks</option>
+      <option value="EDM Pixel Grid">EDM Pixel Grid</option>
+      </optgroup>
+      <optgroup label="🌴 Reggae">
+      <option value="Reggae Rasta Orbs">Reggae Rasta Orbs</option>
+      <option value="Reggae Floating Leaves">Reggae Floating Leaves</option>
+      <option value="Reggae Sun Dust">Reggae Sun Dust</option>
+      <option value="Reggae Smoke Rise">Reggae Smoke Rise</option>
+      <option value="Reggae Bass Bubbles">Reggae Bass Bubbles</option>
+      <option value="Reggae Gold Fireflies">Reggae Gold Fireflies</option>
+      <option value="Reggae Island Sparks">Reggae Island Sparks</option>
+      <option value="Reggae Wave Dots">Reggae Wave Dots</option>
+      </optgroup>
+      <optgroup label="🎷 Jazz">
+      <option value="Jazz Bokeh Lights">Jazz Bokeh Lights</option>
+      <option value="Jazz Smoke Wisps">Jazz Smoke Wisps</option>
+      <option value="Jazz Gold Dust">Jazz Gold Dust</option>
+      <option value="Jazz Music Notes">Jazz Music Notes</option>
+      <option value="Jazz Warm Embers">Jazz Warm Embers</option>
+      <option value="Jazz Falling Petals">Jazz Falling Petals</option>
+      <option value="Jazz Starlit Night">Jazz Starlit Night</option>
+      <option value="Jazz Soft Rain">Jazz Soft Rain</option>
+      </optgroup>
+      <optgroup label="Klasik">
       <option value="Classic Particle Visualizer">Classic Particle Visualizer</option>
       <option value="Floating Particles">Floating Particles</option>
       <option value="Galaxy Particles">Galaxy Particles</option>
@@ -116,6 +147,7 @@
       <option value="Color Shift Swarm">Color Shift Swarm</option>
       <option value="Interactive Orbit">Interactive Orbit</option>
       <option value="Music Note Rain">Music Note Rain</option>
+      </optgroup>
     </select>
   </div>
 

@@ -3,6 +3,7 @@
   import { Move, Plus, Trash2, Copy, Sliders } from '@lucide/svelte';
   import { SPECTRUM_STYLE_CATEGORIES } from './styles';
   import { isSpectrum3DStyle } from './spectrum3d';
+  import { isGenreSpectrumStyle } from './genreSpectrum';
   import type { SpectrumConfig } from '../../lib/types/project';
 
   // Ensure project overlays spectrums is initialized
@@ -158,6 +159,18 @@
           </optgroup>
         {/each}
       </select>
+      {#if isGenreSpectrumStyle(activeSpectrum.style)}
+        <p class="mt-1.5 text-[10px] leading-snug text-cyan-300/80">
+          {#if activeSpectrum.style.startsWith('EDM')}
+            EDM: warna mengikuti Color &amp; Secondary Color di bawah (neon bebas kamu atur).
+          {:else if activeSpectrum.style.startsWith('Reggae')}
+            Reggae: memakai palet rasta (hijau-kuning-merah) bawaan style.
+          {:else}
+            Jazz: memakai palet kuningan/amber/midnight bawaan style.
+          {/if}
+          Gerakan mengikuti waktu lagu &amp; beat (diam saat pause, sinkron saat export). Atur Tinggi / Radius / Scale untuk ukuran.
+        </p>
+      {/if}
       {#if isSpectrum3DStyle(activeSpectrum.style)}
         <p class="mt-1.5 text-[10px] leading-snug text-cyan-300/80">
           Style 3D bergerak mengikuti waktu lagu & beat (diam saat pause, sinkron saat export).

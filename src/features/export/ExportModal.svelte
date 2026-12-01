@@ -38,9 +38,13 @@
   let savedFilePath = $state<string | null>(null);
   let exportLyricsLanguage = $state(projectStore.project.lyrics?.config?.language || 'id');
   let useLyrics = $state(true);
-  let useManualSettings = $state(false);
+  // Default: pakai settingan yang sudah kamu atur (tidak ada yang ditimpa saat export).
+  let useManualSettings = $state(true);
   let overlayOpacityPercent = $state(35);
   let backgroundBrightnessPercent = $state(100);
+  // Slider hanya dipakai kalau memang digeser user, supaya nilai asli proyek tidak ditimpa.
+  let overlayOpacityTouched = $state(false);
+  let brightnessTouched = $state(false);
 
   let showModal = $state(false);
 
@@ -49,6 +53,12 @@
     exportedBlob = null;
     savedFilePath = null;
     videoExporter.errorMessage = null;
+    // Tampilkan nilai asli proyek di slider (bukan angka default)
+    backgroundBrightnessPercent = Math.round((projectStore.project.background?.brightness ?? 1) * 100);
+    const firstOv: any = projectStore.project.overlays?.videos?.[0] ?? projectStore.project.overlays?.images?.[0];
+    if (firstOv && typeof firstOv.opacity === 'number') overlayOpacityPercent = Math.round(firstOv.opacity * 100);
+    overlayOpacityTouched = false;
+    brightnessTouched = false;
     // Restore last custom export folder if any
     if (!projectStore.project.exportSettings.bulkCount) {
       projectStore.project.exportSettings.bulkCount = 1;
@@ -128,10 +138,8 @@
     projectStore.pushUndo(); range.endTime = Math.min(maxDur, Math.max(range.startTime + 0.05, parsed));
     endInputStr = secondsToTimeString(range.endTime);
     projectStore.saveToDB();
-    // Langsung potong permanen supaya sisa hilang di panel
-    if (range.enabled) {
-      projectStore.trimAudioToRange();
-    }
+    // Waktu mulai/selesai hanya menentukan bagian yang di-render.
+    // Audio asli TIDAK dipotong permanen dan pengaturan lain tidak berubah.
   }
 
   function setPartialRangePreset(type: '30s' | '1m' | '3m' | '5m' | 'round-minute' | 'nudge-minus' | 'nudge-plus' | 'preview' | 'full') {
@@ -232,99 +240,49 @@
     }
     const bulk = Math.max(1, projectStore.project.exportSettings.bulkCount || 1);
     const langSetting = exportLyricsLanguage || projectStore.project.lyrics?.config?.language || 'auto';
-    const shouldRandomizePlaylist = bulk > 1 && (projectStore.project.audio.tracks?.length || 0) > 1;
+    const manual = useManualSettings;
+
+    // ---- Simpan kondisi asli. Semua yang sempat disentuh saat export dikembalikan persis di `finally`. ----
+    const originalTracks = [...(projectStore.project.audio.tracks || [])];
+    const originalSegments = projectStore.project.lyrics?.segments;
+    const touchesPlaylist = !manual && originalTracks.length > 0;
+    let lastCount = 0;
 
     try {
-      // Apply background brightness from export setting
-      if (projectStore.project.background) {
-        projectStore.project.background.brightness = backgroundBrightnessPercent / 100;
-      }
-
-      // Force center + enabled + font size 50 for all bulk renders
-      if (projectStore.project.lyrics?.config) {
-        projectStore.project.lyrics.config.enabled = useLyrics;
-        projectStore.project.lyrics.config.position = 'center';
-        projectStore.project.lyrics.config.x = 0.5;
-        projectStore.project.lyrics.config.y = 0.5;
-        projectStore.project.lyrics.config.fontSize = 50;
-        projectStore.project.lyrics.config.stroke = true;
-        projectStore.project.lyrics.config.strokeWidth = 14;
-      }
-
       for (let i = 1; i <= bulk; i++) {
         console.log(`Starting bulk render ${i}/${bulk}`);
 
-        // Save original full track list once
-        if (!(projectStore.project as any)._originalTracksBackup) {
-          (projectStore.project as any)._originalTracksBackup = [...(projectStore.project.audio.tracks || [])];
-        }
-        const fullTracks = (projectStore.project as any)._originalTracksBackup as any[];
-
-        if (!useManualSettings && fullTracks && fullTracks.length > 0) {
-          const minSongs = 6;
-          const maxSongs = fullTracks.length;
-          const actualMin = Math.min(minSongs, maxSongs);
+        // Playlist acak HANYA kalau mode acak aktif; selalu dikembalikan setelah selesai.
+        if (touchesPlaylist) {
+          const maxSongs = originalTracks.length;
+          const actualMin = Math.min(6, maxSongs);
           let count = actualMin + Math.floor(Math.random() * (maxSongs - actualMin + 1));
-          // Avoid same count as previous render when possible
-          const prevCount = (projectStore.project as any)._lastRenderSongCount;
-          if (prevCount && count === prevCount && maxSongs > actualMin) {
+          if (lastCount && count === lastCount && maxSongs > actualMin) {
             count = count === maxSongs ? Math.max(actualMin, count - 1) : Math.min(maxSongs, count + 1);
           }
-          (projectStore.project as any)._lastRenderSongCount = count;
-
-          // Shuffle and take subset
-          const shuffled = [...fullTracks];
+          lastCount = count;
+          const shuffled = [...originalTracks];
           for (let k = shuffled.length - 1; k > 0; k--) {
             const j = Math.floor(Math.random() * (k + 1));
             [shuffled[k], shuffled[j]] = [shuffled[j], shuffled[k]];
           }
           projectStore.project.audio.tracks = shuffled.slice(0, count);
           console.log(`Render ${i}: using ${count}/${maxSongs} songs (random subset + shuffle)`);
+          await projectStore.rebuildMergedAudio();
+          await new Promise(r => setTimeout(r, 300));
+        } else if (!projectStore.audioBuffer && originalTracks.length > 0) {
+          await projectStore.rebuildMergedAudio();
         }
 
-        // Rebuild merged audio for every render
-        console.log(`Rebuilding audio for render ${i}...`);
-        await projectStore.rebuildMergedAudio();
-        projectStore.saveToDB();
-        await new Promise(r => setTimeout(r, 300));
-
-
-        // Apply specific overlay positions per bulk render index (skip if manual)
-        if (!useManualSettings) {
-        const overlayPresets = [
-          { x: 0.83, y: 0.52, scale: 4.10, opacity: 0.35 }, // render 1
-          { x: 0.27, y: 1.00, scale: 4.10, opacity: 0.35 }, // render 2
-          { x: 0.40, y: 0.27, scale: 4.10, opacity: 0.35 }, // render 3
-        ];
-        const preset = overlayPresets[(i - 1) % overlayPresets.length];
-        const applyPreset = (item: any) => {
-          if (!item) return;
-          item.x = preset.x;
-          item.y = preset.y;
-          item.scale = preset.scale;
-          item.opacity = overlayOpacityPercent / 100;
-        };
-        if (projectStore.project.overlays?.images) {
-          projectStore.project.overlays.images.forEach(applyPreset);
-        }
-        if (projectStore.project.overlays?.videos) {
-          projectStore.project.overlays.videos.forEach(applyPreset);
-        }
-        console.log(`Overlay preset for render ${i}:`, preset);
-        }
-
-        // === LYRICS MUST BE FULLY READY BEFORE RENDER STARTS ===
+        // === Lirik harus siap sebelum render ===
         let lyricsReady = false;
         if (useLyrics && typeof localStorage !== 'undefined') {
           const apiKey = localStorage.getItem('groq_api_key');
           const existing = projectStore.project.lyrics?.segments?.length || 0;
-          // In manual mode, skip generation if lyrics already exist
-          if (useManualSettings && existing > 0) {
-            console.log(`[Render ${i}] Manual mode + lyrics already exist (${existing} lines) — skipping generation`);
+          if (manual && existing > 0) {
+            // Mode manual: lirik yang sudah ada dipakai apa adanya
             lyricsReady = true;
           } else if (apiKey && projectStore.audioBuffer) {
-            projectStore.project.lyrics.segments = [];
-            console.log(`[Render ${i}] Generating lyrics FIRST (lang=${langSetting}, duration=${projectStore.audioBuffer.duration.toFixed(1)}s)...`);
             try {
               const segments = await Promise.race([
                 GroqService.transcribeAudioBuffer(
@@ -336,36 +294,49 @@
                   langSetting
                 ),
                 new Promise((_, reject) => setTimeout(() => reject(new Error('Lyrics timeout')), 300000))
-              ]);
+              ]) as any[];
               if (segments && segments.length > 0) {
                 projectStore.project.lyrics.segments = segments;
-                await projectStore.saveToDB();
                 lyricsReady = true;
-                console.log(`[Render ${i}] Lyrics READY: ${segments.length} lines. Starting render now.`);
-                // Extra settle time so state is fully committed
                 await new Promise(r => setTimeout(r, 800));
-              } else {
-                console.warn(`[Render ${i}] Lyrics returned empty`);
               }
-            } catch (e) {
-              console.warn(`[Render ${i}] Lyrics generation failed:`, e);
+            } catch (err) {
+              console.warn(`[Render ${i}] Lyrics generation failed:`, err);
             }
-          } else {
-            console.warn(`[Render ${i}] No API key or audioBuffer — skipping lyrics`);
           }
         }
 
-        if (!lyricsReady) {
-          console.warn(`[Render ${i}] Proceeding without lyrics (generation failed or skipped)`);
-        }
+        // === Semua penyesuaian khusus export hanya diterapkan ke SALINAN proyek (snapshot) ===
+        // Posisi, ukuran, font, dsb. di editor tidak disentuh sama sekali.
+        const mutate = (p: any) => {
+          if (p.lyrics?.config) {
+            if (!useLyrics) {
+              p.lyrics.config.enabled = false;
+            } else if (lyricsReady || (p.lyrics.segments?.length || 0) > 0) {
+              p.lyrics.config.enabled = true;
+            }
+            if (!manual) {
+              p.lyrics.config.position = 'center';
+              p.lyrics.config.x = 0.5;
+              p.lyrics.config.y = 0.5;
+              p.lyrics.config.fontSize = 50;
+              p.lyrics.config.stroke = true;
+              p.lyrics.config.strokeWidth = 14;
+            }
+          }
+          if (brightnessTouched && p.background) {
+            p.background.brightness = backgroundBrightnessPercent / 100;
+          }
+          if (overlayOpacityTouched) {
+            const setOpacity = (item: any) => { if (item) item.opacity = overlayOpacityPercent / 100; };
+            p.overlays?.images?.forEach(setOpacity);
+            p.overlays?.videos?.forEach(setOpacity);
+          }
+        };
 
-        // Tag current bulk index so exporter applies the correct overlay preset
-        (projectStore.project as any)._bulkRenderIndex = i;
-        (projectStore.project as any)._useManualSettings = useManualSettings;
-        console.log(`[Render ${i}] Starting video export (lyrics ready: ${lyricsReady})`);
-        exportedBlob = await videoExporter.startExport();
+        console.log(`[Render ${i}] Starting video export (lyrics ready: ${lyricsReady}, manual: ${manual})`);
+        exportedBlob = await videoExporter.startExport({ mutate, bulkIndex: i, manual });
         if (exportedBlob) {
-          // Custom download with suffix for bulk
           const sanitizedTitle = (projectStore.project.title || 'visualizer')
             .toLowerCase()
             .replace(/[^a-z0-9_-]/g, '_');
@@ -375,21 +346,19 @@
           const suffix = bulk > 1 ? `_${i}` : '';
           savedFilePath = await videoExporter.downloadBlob(exportedBlob, `${timestamp}_${sanitizedTitle}${suffix}.mp4`);
         }
-        // Small delay between renders to let GC settle
         if (i < bulk) await new Promise(r => setTimeout(r, 1000));
-      }
-
-      // Restore original playlist after all bulk renders
-      if ((projectStore.project as any)._originalTracksBackup) {
-        projectStore.project.audio.tracks = (projectStore.project as any)._originalTracksBackup;
-        delete (projectStore.project as any)._originalTracksBackup;
-        delete (projectStore.project as any)._lastRenderSongCount;
-        await projectStore.rebuildMergedAudio();
-        projectStore.saveToDB();
-        console.log('Restored original playlist');
       }
     } catch (err: any) {
       console.error('Export error caught:', err);
+    } finally {
+      // Kembalikan semuanya ke kondisi sebelum export (playlist & lirik), apapun hasilnya.
+      if (touchesPlaylist) {
+        projectStore.project.audio.tracks = originalTracks;
+        if (originalSegments) projectStore.project.lyrics.segments = originalSegments;
+        await projectStore.rebuildMergedAudio();
+        console.log('Restored original playlist & lyrics');
+      }
+      projectStore.saveToDB();
     }
   }
 
@@ -769,6 +738,7 @@
                 max="200" 
                 step="5" 
                 bind:value={backgroundBrightnessPercent}
+                oninput={() => (brightnessTouched = true)}
                 class="w-full accent-cyan-500 cursor-pointer"
               />
               <div class="text-[9px] text-neutral-500">Atur kecerahan backdrop saat render (20% gelap - 200% terang). 100% = normal.</div>
@@ -786,6 +756,7 @@
                 max="100" 
                 step="5" 
                 bind:value={overlayOpacityPercent}
+                oninput={() => (overlayOpacityTouched = true)}
                 class="w-full accent-cyan-500 cursor-pointer"
               />
               <div class="text-[9px] text-neutral-500">Atur transparansi overlay video saat render (5% - 100%).</div>
@@ -795,8 +766,8 @@
             <label class="flex items-center gap-2.5 p-3 rounded-xl bg-amber-950/30 border border-amber-700/40 cursor-pointer text-[11px]">
               <input type="checkbox" bind:checked={useManualSettings} class="accent-amber-500 w-4 h-4" />
               <div>
-                <span class="text-amber-200 font-medium">Gunakan Settingan Manual</span>
-                <div class="text-[9px] text-neutral-500 mt-0.5">Kalau dicentang, fitur acak (playlist, overlay, backdrop) dimatikan. Render memakai posisi, scale, dan settingan yang sudah kamu atur sendiri.</div>
+                <span class="text-amber-200 font-medium">Pakai Settingan Saya (Direkomendasikan)</span>
+                <div class="text-[9px] text-neutral-500 mt-0.5">Dicentang: posisi, scale, lirik, playlist, dan semua settingan persis seperti di editor, tidak ada yang diubah sebelum, saat, maupun sesudah export. Hilangkan centang hanya jika ingin preset acak otomatis (berlaku di hasil render saja, editor tetap aman).</div>
               </div>
             </label>
 

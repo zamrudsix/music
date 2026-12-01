@@ -1,4 +1,5 @@
 import type { ParticleConfig } from '../../lib/types/project';
+import { GenreParticleEngine, isGenreParticlePreset } from './genreParticles';
 
 export interface Particle {
   x: number;
@@ -25,6 +26,8 @@ export class ParticleSystem {
   width: number = 1920;
   height: number = 1080;
   currentPreset: string = '';
+  // EDM / Reggae / Jazz presets (data-driven engine)
+  private genre = new GenreParticleEngine();
 
   constructor(width: number, height: number) {
     this.resize(width, height);
@@ -315,6 +318,11 @@ export class ParticleSystem {
     audioBands?: Uint8Array
   ) {
     if (!config.enabled) return;
+
+    if (isGenreParticlePreset(config.preset)) {
+      this.genre.render(ctx, config, this.width, this.height, rawBeatFactor, isMoving, audioBands);
+      return;
+    }
 
     if (this.particles.length !== config.count || this.currentPreset !== config.preset) {
       this.init(config);

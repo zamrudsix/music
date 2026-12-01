@@ -8,13 +8,20 @@ import { db } from '../../lib/db/database';
 import { sweepOpfsTempFiles } from '../../lib/utils/storage';
 
 
+export interface ExportRunOptions {
+  /** true = jangan ubah apa pun dari settingan user */
+  manual?: boolean;
+  bulkIndex?: number;
+  /** Penyesuaian khusus hasil render; hanya dijalankan pada salinan proyek. */
+  mutate?: (snapshot: any) => void;
+}
 
-function applyRandomizations(project: any): any {
+function applyRandomizations(project: any, opts?: ExportRunOptions): any {
   const p = JSON.parse(JSON.stringify(project)); // deep clone
   const settings = p.exportSettings || {};
 
   // If manual settings mode, skip all automatic randomizations
-  if ((p as any)._useManualSettings) {
+  if (opts?.manual) {
     console.log('[Export] Manual settings mode — skipping all randomizations');
     return p;
   }
@@ -26,7 +33,7 @@ function applyRandomizations(project: any): any {
     { x: 0.5, y: 0.00, mirror: true  }, // render 3: mirror + Y 0%
     { x: 0.5, y: 1.00, mirror: true  }, // render 4: mirror + Y 100%
   ];
-  const bulkIndex = (p as any)._bulkRenderIndex || 1;
+  const bulkIndex = opts?.bulkIndex || 1;
   const preset = overlayPresets[(bulkIndex - 1) % overlayPresets.length];
 
   const applyPreset = (item: any) => {
@@ -127,7 +134,7 @@ export class VideoExporter {
     }
   }
 
-  startExport(): Promise<Blob> {
+  startExport(opts: ExportRunOptions = {}): Promise<Blob> {
     return new Promise(async (resolve, reject) => {
       this.isExporting = true;
       this.stage = 'preparing';
@@ -412,7 +419,8 @@ export class VideoExporter {
 
       // Send payload to worker (with optional randomizations applied)
       const projectSnapshot = $state.snapshot(projectStore.project);
-      const projectToRender = applyRandomizations(projectSnapshot);
+      const projectToRender = applyRandomizations(projectSnapshot, opts);
+      opts.mutate?.(projectToRender);
 
       // Ensure all backdrop images have a loadable url (especially folder-mode items that only have filePath)
       if (projectToRender.background?.items) {
