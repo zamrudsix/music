@@ -8,6 +8,7 @@
   import { ExportModal } from './features/export';
   import { LyricsModal } from './features/lyrics';
   import { PlaylistModal } from './features/playlist';
+  import { KieSongModal } from './features/kie';
   import { TracklistGenerator } from './features/tracklist';
   import { LicenseModal } from './features/licensing';
   import { sweepOpfsTempFiles } from './lib/utils/storage';
@@ -17,6 +18,7 @@
   let exportModalRef: ReturnType<typeof ExportModal>;
   let lyricsModalRef: ReturnType<typeof LyricsModal>;
   let playlistModalRef: ReturnType<typeof PlaylistModal>;
+  let kieModalRef: ReturnType<typeof KieSongModal>;
   let licenseModalRef: ReturnType<typeof LicenseModal>;
 
   export function openExport() {
@@ -29,6 +31,10 @@
 
   export function openPlaylist() {
     playlistModalRef?.open();
+  }
+
+  export function openKie() {
+    kieModalRef?.open();
   }
 
   export function openLicense() {
@@ -116,7 +122,8 @@
   {/if}
   <ExportModal bind:this={exportModalRef} onOpenLicense={openLicense} />
   <LyricsModal bind:this={lyricsModalRef} />
-  <PlaylistModal bind:this={playlistModalRef} />
+  <PlaylistModal bind:this={playlistModalRef} onOpenKie={openKie} />
+  <KieSongModal bind:this={kieModalRef} />
   <LicenseModal bind:this={licenseModalRef} />
 </div>
 

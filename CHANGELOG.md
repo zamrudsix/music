@@ -1,3 +1,15 @@
+## [Unreleased] - 2026-12-01 (Kie.ai)
+
+### ✨ Fitur Baru — Buat Lagu dari Kie.ai
+- Tombol **"Buat Lagu (Kie)"** di Playlist Manager membuka studio pembuat lagu AI (Suno via Kie.ai).
+- Mode **Otomatis** (cukup deskripsi) dan **Kustom** (judul + style + lirik). Model V5 / V4.5+ / V4.5 / V4 / V3.5.
+- Opsi: Instrumental, Negative tags, Vokal pria/wanita, Kekuatan style & Keanehan (Auto atau manual), Persona ID.
+- Setiap pembuatan menghasilkan **2 lagu**. Hasil masuk **Library**: putar pratinjau, **pilih beberapa lagu**, lalu
+  **Tambah ke Playlist** (diunduh dan dimasukkan sekali jalan, tersimpan di proyek). Ada tombol Buka, Ulang, Hapus.
+- Proses berjalan di latar belakang dan **dilanjutkan otomatis** jika aplikasi ditutup lalu dibuka lagi.
+- Catatan: file di server Kie hanya disimpan 14 hari, jadi tambahkan ke Playlist agar tidak hilang.
+- API key disimpan lokal (localStorage). Kode: `src/features/kie/`.
+
 ## [Unreleased] - 2026-12-01
 
 ### ✨ Fitur Baru — Spectrum 3D (Sinkron Lagu)
