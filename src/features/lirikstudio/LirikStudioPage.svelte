@@ -5,30 +5,22 @@
   import KieIcon from '../kiestudio/KieIcon.svelte';
   import { ago } from '../kiestudio/kieApi';
   import { lirikStudio as ls, LIRIK_MAX, STYLE_MAX, TITLE_MAX, WISH_MAX } from './lirikStudio.svelte';
-  import { ATMOSPHERES, CATEGORIES, LANGUAGES, MOODS, PROVIDERS, SPOKEN, SPOKEN_NOTE, VOCALS } from './lirikData';
-  import { keyHint } from '../kiestudio/kieStudio.svelte';
+  import { ATMOSPHERES, CATEGORIES, LANGUAGES, MOODS, SPOKEN, SPOKEN_NOTE, VOCALS } from './lirikData';
+  import KieKeysModal from '../kiestudio/KieKeysModal.svelte';
+  import { kieStudio } from '../kiestudio/kieStudio.svelte';
 
   onMount(() => ls.start());
 
-  let keyDraft = $state('');
-  let keyMsg = $state('');
-
   const f = $derived(ls.form);
   const r = $derived(ls.result);
-  const provider = $derived(PROVIDERS.find((p) => p.id === ls.ai.provider) ?? PROVIDERS[0]);
-  const keyCount = $derived(ls.ai.keys.length);
+  const keyCount = $derived(kieStudio.keys.length);
+  const credits = $derived(kieStudio.totalCredits);
 
   function onKey(e: KeyboardEvent) {
     if (e.ctrlKey && e.key === 'Enter') {
       e.preventDefault();
       void ls.generate();
     }
-  }
-
-  function addKeys() {
-    const n = ls.addKeys(keyDraft);
-    keyMsg = n ? `${n} key ditambahkan.` : 'Tidak ada key baru yang valid.';
-    if (n) keyDraft = '';
   }
 </script>
 
@@ -39,7 +31,7 @@
       <span class="mark"><KieIcon name="lyrics" /></span>
       <div>
         <b>Lirik <i>Studio</i></b>
-        <small>AI Lyrics & Style</small>
+        <small>AI Lyrics & Style · Kie.ai</small>
       </div>
     </div>
     <div style="margin-left:auto;display:flex;gap:8px">
@@ -47,7 +39,7 @@
         <KieIcon name="history" size="xs" /> Riwayat
         {#if ls.history.length}<span class="pill gold" style="padding:0 7px;font-size:10px">{ls.history.length}</span>{/if}
       </button>
-      <button class="small-btn" onclick={() => (ls.settingsOpen = true)} title="Model AI & API key">
+      <button class="small-btn" onclick={() => ls.openKeys()} title="API key Kie.ai (sama dengan Kie Studio)">
         <KieIcon name="gear" size="xs" /> Pengaturan
       </button>
     </div>
@@ -147,11 +139,13 @@
           </div>
         </div>
 
-        <button class="engine" onclick={() => (ls.settingsOpen = true)} title="Ubah model / API key">
+        <button class="engine" onclick={() => ls.openKeys()} title="Kelola API key Kie.ai">
           <span class="dot" class:ok={keyCount > 0}></span>
           <span>
-            <b>{keyCount ? `${keyCount} API key aktif` : 'Belum ada API key'}</b>
-            <small>{provider.label.split(' (')[0]} · {ls.ai.model || 'model belum diisi'}</small>
+            <b>{keyCount ? `${keyCount} API key Kie.ai aktif` : 'Belum ada API key Kie.ai'}</b>
+            <small>
+              Lirik dibuat oleh Kie.ai · key &amp; saldo sama dengan Kie Studio{#if keyCount && kieStudio.anyCreditKnown} · {credits.toLocaleString('id-ID')} kredit{/if}
+            </small>
           </span>
           <KieIcon name="gear" size="sm" />
         </button>
@@ -192,6 +186,17 @@
         </div>
       {:else}
         <div class="result-scroll">
+          {#if ls.variants.length > 1}
+            <div class="variants" role="tablist" aria-label="Versi lirik dari Kie.ai">
+              <span class="eyebrow">Versi dari Kie</span>
+              {#each ls.variants as v, i}
+                <button role="tab" aria-selected={ls.variantIdx === i} class="var-chip" class:on={ls.variantIdx === i} onclick={() => ls.pickVariant(i)} title={v.title}>
+                  {String.fromCharCode(65 + i)}
+                </button>
+              {/each}
+              <small class="muted">Pilih versi lirik yang paling pas.</small>
+            </div>
+          {/if}
           <div class="r-block">
             <div class="r-head">
               <span class="eyebrow">Judul lagu</span><span class="cnt">{r.title.length} karakter</span>
@@ -269,51 +274,6 @@
     <div class="toast" role="status"><KieIcon name="check" size="xs" /><span>{ls.toastMsg}</span></div>
   {/if}
 
-  <!-- ───────── PENGATURAN ───────── -->
-  {#if ls.settingsOpen}
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <div class="modal" onclick={(e) => e.target === e.currentTarget && (ls.settingsOpen = false)}>
-      <div class="modal-card">
-        <div class="modal-head">
-          <div><span class="eyebrow gold">Lirik Studio</span><b>Model AI &amp; API key</b></div>
-          <button class="icon-btn" onclick={() => (ls.settingsOpen = false)} aria-label="Tutup"><KieIcon name="close" size="sm" /></button>
-        </div>
-
-        <div class="field">
-          <label for="ls-prov">Penyedia</label>
-          <select id="ls-prov" value={ls.ai.provider} onchange={(e) => ls.setProvider((e.currentTarget as HTMLSelectElement).value)}>
-            {#each PROVIDERS as p}<option value={p.id}>{p.label}</option>{/each}
-          </select>
-          <p class="hint">{provider.note}</p>
-        </div>
-        <div class="field">
-          <label for="ls-url">Base URL</label>
-          <input id="ls-url" type="text" spellcheck="false" bind:value={ls.ai.baseUrl} oninput={() => ls.saveAi()} placeholder="https://…/v1" />
-        </div>
-        <div class="field">
-          <label for="ls-model">Model</label>
-          <input id="ls-model" type="text" spellcheck="false" list="ls-models" bind:value={ls.ai.model} oninput={() => ls.saveAi()} placeholder="nama model" />
-          <datalist id="ls-models">{#each provider.models as m}<option value={m}></option>{/each}</datalist>
-        </div>
-
-        <label for="ls-key" class="modal-label">API key <span class="optional">({keyCount} tersimpan · bergiliran, otomatis pindah bila kuota habis)</span></label>
-        <div class="key-list" style="margin-bottom:10px">
-          {#each ls.ai.keys as k, i}
-            <div class="key-line" class:used={ls.lastKeyUsed === i}>
-              <span class="key-no" style="width:26px;height:26px;border-radius:7px">{i + 1}</span>
-              <code>{keyHint(k)}</code>
-              {#if ls.lastKeyUsed === i}<i>terakhir dipakai</i>{/if}
-              <button class="icon-btn" style="width:26px;height:26px" onclick={() => ls.removeKey(i)} aria-label="Hapus key"><KieIcon name="trash" size="xs" /></button>
-            </div>
-          {/each}
-        </div>
-        <div class="add-row">
-          <input id="ls-key" type="password" spellcheck="false" autocomplete="off" placeholder="Tempel satu atau beberapa key (pisahkan spasi / baris)" bind:value={keyDraft} onkeydown={(e) => e.key === 'Enter' && addKeys()} />
-          <button class="primary-btn" onclick={addKeys}>Tambah</button>
-        </div>
-        <div class="settings-message" class:err={keyMsg.startsWith('Tidak')}>{keyMsg}</div>
-        <p class="hint">Key disimpan hanya di perangkat ini (localStorage) dan dikirim langsung ke penyedia yang kamu pilih.</p>
-      </div>
-    </div>
-  {/if}
+  <!-- ───────── API KEY (dialog yang sama dengan Kie Studio) ───────── -->
+  <KieKeysModal />
 </div>

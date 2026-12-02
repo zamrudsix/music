@@ -71,3 +71,9 @@
   .ks.ls .panes.with-history{grid-template-columns:minmax(330px,380px) minmax(0,1fr)}
   .ks.ls .hist-pane{position:absolute;z-index:40;top:0;right:0;bottom:0;width:340px;box-shadow:-20px 0 60px rgba(0,0,0,.6)}
 }
+
+/* variasi lirik dari Kie (A/B/C) */
+.ks.ls .variants{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 0 4px}
+.ks.ls .var-chip{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--panel-2);color:var(--text-2);font-weight:700;font-size:12.5px;cursor:pointer;transition:.15s}
+.ks.ls .var-chip:hover{border-color:var(--gold-line);color:var(--text)}
+.ks.ls .var-chip.on{background:var(--gold);border-color:var(--gold);color:#17130a}

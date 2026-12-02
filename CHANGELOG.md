@@ -1,3 +1,16 @@
+## [v4.3.71] - 2026-12-02 (Lirik Studio → API Kie.ai)
+
+### 🔁 Lirik Studio sekarang memakai API Kie.ai
+- Lirik dibuat oleh **Kie.ai** (model `ai-music-api/generate-lyrics`, endpoint `createTask` + `recordInfo` yang sama dengan Kie Studio).
+  Tidak ada lagi Groq / OpenAI / DeepSeek / OpenRouter / penyedia kustom — pengaturan model & Base URL dihapus.
+- **API key dan saldo kredit dibagi dengan Kie Studio.** Tombol **Pengaturan** membuka dialog API key Kie yang sama.
+  Key utama dipakai dulu; bila key ditolak / kredit habis / kena rate limit otomatis pindah ke key berikutnya.
+- Kie memberi **2–3 versi lirik** per permintaan → muncul pilihan **Versi A / B / C** di panel hasil. Judul & lirik dari Kie, bisa diedit manual.
+- **Style** disusun otomatis dari pilihan Genre · Mood · Vokal · Spoken word · Suasana · Bahasa (Kie tidak membuat style); tetap bisa diedit.
+- Mode **Instrumental** tidak memanggil Kie (judul & style disusun lokal, tanpa memakai kredit).
+- Setelah generate, saldo key yang dipakai disinkronkan ulang.
+- Kode: `src/features/lirikstudio/lirikApi.ts`, `lirikStudio.svelte.ts`, `LirikStudioPage.svelte`.
+
 ## [v4.3.70] - 2026-12-02 (Lirik Studio, Pro 2D, Lyric Styles)
 
 ### ✨ Lirik Studio — menu baru "Buat Lirik" (di bawah Kie Studio)

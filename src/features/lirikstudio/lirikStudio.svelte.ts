@@ -1,6 +1,6 @@
 import { projectStore } from '../../lib/stores/project.svelte';
 import { kieStudio } from '../kiestudio/kieStudio.svelte';
-import { CATEGORIES, PROVIDERS, VOCALS } from './lirikData';
+import { CATEGORIES, VOCALS } from './lirikData';
 import {
   LIRIK_MAX,
   STYLE_MAX,
@@ -8,7 +8,7 @@ import {
   WISH_MAX,
   LirikError,
   generateLirik,
-  type AiSettings,
+  instrumentalResult,
   type LirikRequest,
   type LirikResult,
 } from './lirikApi';
@@ -32,7 +32,6 @@ export interface LirikHistoryItem {
   result: LirikResult;
 }
 
-const LS_AI = 'lirikstudio_ai_v1';
 const LS_FORM = 'lirikstudio_form_v1';
 const LS_HISTORY = 'lirikstudio_history_v1';
 const LS_LAST = 'lirikstudio_last_v1';
@@ -68,42 +67,31 @@ export const defaultForm = (): LirikForm => ({
   instrumental: false,
 });
 
-const defaultAi = (): AiSettings => {
-  const p = PROVIDERS[0];
-  return { provider: p.id, baseUrl: p.baseUrl, model: p.model, keys: [] };
-};
-
 class LirikStudio {
   form = $state<LirikForm>(defaultForm());
-  ai = $state<AiSettings>(defaultAi());
   result = $state<LirikResult | null>(null);
+  /** variasi lirik dari Kie (A/B/C) pada generate terakhir; kosong bila dibuka dari riwayat */
+  variants = $state<LirikResult[]>([]);
+  variantIdx = $state(0);
   history = $state<LirikHistoryItem[]>([]);
   activeHistoryId = $state<string | null>(null);
 
   busy = $state(false);
   error = $state('');
   toastMsg = $state('');
-  settingsOpen = $state(false);
   historyOpen = $state(false);
-  lastKeyUsed = $state(-1);
   elapsed = $state(0);
 
   private abort: AbortController | null = null;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private tick: ReturnType<typeof setInterval> | null = null;
-  private nextKey = 0;
   private started = false;
 
   start() {
     if (this.started) return;
     this.started = true;
-    const saved = readJson<Partial<AiSettings> | null>(LS_AI, null);
-    if (saved) this.ai = { ...defaultAi(), ...saved, keys: Array.isArray(saved.keys) ? saved.keys : [] };
-    // key Groq dari modul Lyrics dipakai otomatis bila belum ada key sendiri
-    if (this.ai.provider === 'groq' && this.ai.keys.length === 0) {
-      const g = (localStorage.getItem('groq_api_key') || '').trim();
-      if (g) this.ai.keys = [g];
-    }
+    // API key & saldo Kie dibagi dengan Kie Studio (start() aman dipanggil berulang)
+    kieStudio.start();
     const f = readJson<Partial<LirikForm> | null>(LS_FORM, null);
     if (f) this.form = { ...defaultForm(), ...f };
     this.history = readJson<LirikHistoryItem[]>(LS_HISTORY, []).filter((h) => h && h.id && h.result);
@@ -148,43 +136,15 @@ class LirikStudio {
     return '';
   }
 
-  /* ───────── pengaturan AI ───────── */
+  /* ───────── API key (milik Kie Studio) ───────── */
 
-  saveAi() {
-    this.ai.keys = this.ai.keys.map((k) => k.trim()).filter(Boolean);
-    writeJson(LS_AI, this.ai);
+  get keyCount(): number {
+    return kieStudio.keys.length;
   }
 
-  setProvider(id: string) {
-    const p = PROVIDERS.find((x) => x.id === id);
-    if (!p) return;
-    this.ai.provider = id;
-    if (id !== 'custom') {
-      this.ai.baseUrl = p.baseUrl;
-      this.ai.model = p.model;
-    }
-    if (id === 'groq' && this.ai.keys.length === 0) {
-      const g = (localStorage.getItem('groq_api_key') || '').trim();
-      if (g) this.ai.keys = [g];
-    }
-    this.saveAi();
-  }
-
-  addKeys(raw: string): number {
-    const incoming = raw
-      .split(/[\s,;]+/)
-      .map((k) => k.trim())
-      .filter((k) => k.length >= 8 && !this.ai.keys.includes(k));
-    if (incoming.length) {
-      this.ai.keys = [...this.ai.keys, ...incoming];
-      this.saveAi();
-    }
-    return incoming.length;
-  }
-
-  removeKey(i: number) {
-    this.ai.keys = this.ai.keys.filter((_, idx) => idx !== i);
-    this.saveAi();
+  /** Buka dialog API key Kie (sama dengan di Kie Studio). */
+  openKeys() {
+    kieStudio.keysOpen = true;
   }
 
   /* ───────── generate ───────── */
@@ -197,9 +157,9 @@ class LirikStudio {
       this.error = miss;
       return;
     }
-    if (!this.ai.keys.length) {
-      this.settingsOpen = true;
-      this.error = 'Tambahkan API key AI terlebih dahulu.';
+    if (!this.form.instrumental && !this.keyCount) {
+      this.openKeys();
+      this.error = 'Tambahkan API key Kie.ai terlebih dahulu.';
       return;
     }
     const f = this.form;
@@ -222,21 +182,28 @@ class LirikStudio {
     this.abort = new AbortController();
     this.saveForm();
     try {
-      const { result, keyIndex } = await generateLirik(
-        { ...this.ai, keys: [...this.ai.keys] },
-        req,
-        this.nextKey % Math.max(1, this.ai.keys.length),
-        this.abort.signal
-      );
-      this.nextKey = keyIndex + 1; // giliran berikutnya pakai key lain (bagi rata kuota)
-      this.lastKeyUsed = keyIndex;
+      let variants: LirikResult[];
+      if (req.instrumental) {
+        // instrumental: tidak ada lirik, judul & style disusun lokal (tanpa memakai kredit Kie)
+        variants = [instrumentalResult(req)];
+      } else {
+        // key utama Kie Studio dicoba dulu, lalu key lain bila ditolak / kredit habis
+        const pref = kieStudio.keys.find((k) => k.id === kieStudio.activeKeyId);
+        const ordered = [pref, ...kieStudio.keys.filter((k) => k !== pref)].filter(Boolean) as { id: string; key: string }[];
+        const out = await generateLirik(ordered, req, this.abort.signal);
+        variants = out.variants;
+        void kieStudio.fetchCreditFor(out.keyId); // saldo terpakai langsung terlihat di Kie Studio
+      }
+      const result = variants[0];
+      this.variants = variants;
+      this.variantIdx = 0;
       this.result = result;
       writeJson(LS_LAST, result);
       const item: LirikHistoryItem = { id: uid(), createdAt: Date.now(), form: { ...f }, result: { ...result } };
       this.history = [item, ...this.history].slice(0, MAX_HISTORY);
       this.activeHistoryId = item.id;
       writeJson(LS_HISTORY, this.history);
-      this.toast('Lirik & style siap');
+      this.toast(variants.length > 1 ? `${variants.length} versi lirik siap` : 'Lirik & style siap');
     } catch (e: any) {
       if (e instanceof LirikError && e.kind === 'abort') {
         this.toast('Dibatalkan');
@@ -257,9 +224,25 @@ class LirikStudio {
 
   /* ───────── hasil ───────── */
 
+  /** Pindah ke variasi lirik lain dari Kie (A/B/C). Perubahan manual di variasi sebelumnya tetap tersimpan di sana. */
+  pickVariant(i: number) {
+    if (!this.variants[i] || i === this.variantIdx) return;
+    this.variantIdx = i;
+    this.result = { ...this.variants[i] };
+    writeJson(LS_LAST, this.result);
+    if (this.activeHistoryId) {
+      const h = this.history.find((x) => x.id === this.activeHistoryId);
+      if (h) {
+        h.result = { ...this.result };
+        writeJson(LS_HISTORY, this.history);
+      }
+    }
+  }
+
   updateResult(patch: Partial<LirikResult>) {
     if (!this.result) return;
     this.result = { ...this.result, ...patch };
+    if (this.variants[this.variantIdx]) this.variants[this.variantIdx] = { ...this.result };
     writeJson(LS_LAST, this.result);
     if (this.activeHistoryId) {
       const h = this.history.find((x) => x.id === this.activeHistoryId);
@@ -322,6 +305,8 @@ class LirikStudio {
   openHistory(h: LirikHistoryItem) {
     this.form = { ...defaultForm(), ...h.form };
     this.result = { ...h.result };
+    this.variants = [];
+    this.variantIdx = 0;
     this.activeHistoryId = h.id;
     this.error = '';
     writeJson(LS_LAST, this.result);
