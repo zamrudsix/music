@@ -4,6 +4,7 @@
   import { SPECTRUM_STYLE_CATEGORIES } from './styles';
   import { isSpectrum3DStyle } from './spectrum3d';
   import { isGenreSpectrumStyle } from './genreSpectrum';
+  import { isSpectrum2DStyle } from './spectrum2d';
   import type { SpectrumConfig } from '../../lib/types/project';
 
   // Ensure project overlays spectrums is initialized
@@ -169,6 +170,12 @@
             Jazz: memakai palet kuningan/amber/midnight bawaan style.
           {/if}
           Gerakan mengikuti waktu lagu &amp; beat (diam saat pause, sinkron saat export). Atur Tinggi / Radius / Scale untuk ukuran.
+        </p>
+      {/if}
+      {#if isSpectrum2DStyle(activeSpectrum.style)}
+        <p class="mt-1.5 text-[10px] leading-snug text-cyan-300/80">
+          Pro 2D: gradasi dari Color ke Secondary Color, gerakan dihaluskan (attack cepat, release lembut) dengan penanda puncak.
+          Atur Tinggi / Radius / Scale untuk ukuran; sinkron dengan waktu lagu saat export. "Mirror" tidak dipakai.
         </p>
       {/if}
       {#if isSpectrum3DStyle(activeSpectrum.style)}

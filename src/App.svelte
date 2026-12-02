@@ -9,6 +9,7 @@
   import { LyricsModal } from './features/lyrics';
   import { PlaylistModal } from './features/playlist';
   import { KieStudioPage } from './features/kiestudio';
+  import { LirikStudioPage } from './features/lirikstudio';
   import { fontManager } from './features/texts';
   import { TracklistGenerator } from './features/tracklist';
   import { LicenseModal } from './features/licensing';
@@ -107,6 +108,8 @@
       <TracklistGenerator />
     {:else if projectStore.activeTab === 'kie-studio'}
       <KieStudioPage />
+    {:else if projectStore.activeTab === 'lirik-studio'}
+      <LirikStudioPage />
     {:else}
       <main class="flex-1 flex flex-col min-w-0 bg-neutral-950 overflow-hidden">
         <PreviewCanvas />
@@ -115,7 +118,7 @@
     {/if}
   </div>
 
-  {#if projectStore.activeTab !== 'tracklist-png' && projectStore.activeTab !== 'kie-studio'}
+  {#if projectStore.activeTab !== 'tracklist-png' && projectStore.activeTab !== 'kie-studio' && projectStore.activeTab !== 'lirik-studio'}
     <Timeline onOpenPlaylist={openPlaylist} onOpenExport={openExport} />
   {/if}
   <ExportModal bind:this={exportModalRef} onOpenLicense={openLicense} />

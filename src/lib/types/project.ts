@@ -415,7 +415,19 @@ export type SpectrumStyle =
   | 'Jazz Vinyl Record'
   | 'Jazz Sax Ribbons'
   | 'Jazz Midnight Skyline'
-  | 'Jazz Lounge Lights';
+  | 'Jazz Lounge Lights'
+  | 'Pro Capsule Bars'
+  | 'Pro Mirror Capsules'
+  | 'Pro Smooth Area'
+  | 'Pro Dual Wave'
+  | 'Pro Radial Ticks'
+  | 'Pro Ring Wave'
+  | 'Pro Dot Matrix'
+  | 'Pro Peak Meter'
+  | 'Pro Pulse Line'
+  | 'Pro Orbit Dots'
+  | 'Pro Layered Hills'
+  | 'Pro Voice Pills';
 
 export interface SpectrumConfig {
   id?: string;
@@ -456,7 +468,23 @@ export type LyricStyle =
   | 'bar-progress'
   | 'floating-words'
   | 'glitch-text'
-  | 'soft-fade';
+  | 'soft-fade'
+  | 'karaoke-wipe'
+  | 'word-pop'
+  | 'pill-highlight'
+  | 'cinematic-fade'
+  | 'neon-sign'
+  | 'vhs-rgb'
+  | 'gold-luxury'
+  | 'ice-chrome'
+  | 'comic-3d'
+  | 'lower-third'
+  | 'letter-cascade'
+  | 'wave-letters'
+  | 'shake-beat'
+  | 'prev-next-focus'
+  | 'blur-reveal'
+  | 'underline-sweep';
 
 export interface LyricSegment {
   id: string;

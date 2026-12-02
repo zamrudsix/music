@@ -268,6 +268,28 @@
       <option value="floating-words">Floating Words</option>
       <option value="glitch-text">Glitch Text</option>
       <option value="soft-fade">Soft Fade</option>
+      <optgroup label="Baru — Sinkron Kata">
+        <option value="karaoke-wipe">Karaoke Wipe (isi kiri→kanan)</option>
+        <option value="word-pop">Word Pop (kata muncul satu-satu)</option>
+        <option value="pill-highlight">Pill Highlight (kata dalam kapsul)</option>
+        <option value="prev-next-focus">Prev / Next Focus (3 baris)</option>
+      </optgroup>
+      <optgroup label="Baru — Sinematik & Elegan">
+        <option value="cinematic-fade">Cinematic Fade (spasi huruf melebar)</option>
+        <option value="blur-reveal">Blur Reveal</option>
+        <option value="lower-third">Lower Third (bar broadcast)</option>
+        <option value="underline-sweep">Underline Sweep</option>
+        <option value="gold-luxury">Gold Luxury (emas berkilau)</option>
+        <option value="ice-chrome">Ice Chrome</option>
+      </optgroup>
+      <optgroup label="Baru — Energik & Retro">
+        <option value="neon-sign">Neon Sign (berkedip)</option>
+        <option value="vhs-rgb">VHS RGB Split</option>
+        <option value="comic-3d">Comic 3D</option>
+        <option value="letter-cascade">Letter Cascade (huruf jatuh)</option>
+        <option value="wave-letters">Wave Letters</option>
+        <option value="shake-beat">Shake on Beat</option>
+      </optgroup>
     </select>
   </div>
 

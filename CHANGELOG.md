@@ -1,3 +1,25 @@
+## [v4.3.67] - 2026-12-02 (Lirik Studio, Pro 2D, Lyric Styles)
+
+### ✨ Lirik Studio — menu baru "Buat Lirik" (di bawah Kie Studio)
+- Halaman sendiri untuk membuat **judul + lirik + style** lagu dengan AI, mengikuti tata letak: Bahan Lagu · Hasil.
+- Input: **Ceritakan keinginanmu** (maks 240), **Bahasa lirik** (18 bahasa), **Kategori → Genre** (11 kategori, 100+ genre termasuk Misa Klasik, Sholawat, Dangdut, Keroncong, dll),
+  **Mood**, **Vokal** (Pria/Wanita/Duet/Koor/Grup), **Spoken word** (intro/bridge/outro/verse), **Suasana**, dan opsi **Instrumental**.
+- Hasil bisa **diedit langsung**, dengan penghitung karakter dan tombol **Salin** per bagian. **Simpan .txt** dan **Kirim ke Kie Studio** (judul, lirik, style, gender vokal terisi otomatis di Komposer).
+- **Riwayat** tersimpan di perangkat (60 terakhir).
+- **Pengaturan AI**: Groq (key dari modul Lyrics terbaca otomatis), OpenAI, DeepSeek, OpenRouter, atau penyedia OpenAI-compatible kustom (Base URL + model).
+  Banyak API key dipakai **bergiliran** dan otomatis pindah bila kuota/key bermasalah.
+- Kode: `src/features/lirikstudio/`.
+
+### 🎛️ Spectrum — kategori baru "✨ Pro 2D Studio (Clean & Profesional)" (12 model)
+Pro Capsule Bars · Pro Mirror Capsules · Pro Smooth Area · Pro Dual Wave · Pro Radial Ticks · Pro Ring Wave · Pro Dot Matrix · Pro Peak Meter · Pro Pulse Line · Pro Orbit Dots · Pro Layered Hills · Pro Voice Pills.
+- Gerakan dihaluskan (attack cepat, release lembut), **peak-hold**, gradasi Color → Secondary Color, refleksi lembut.
+- Mengikuti waktu lagu (diam saat pause, sinkron saat export). State per layer sehingga beberapa layer spectrum tidak saling mengganggu.
+- Kode: `src/features/spectrum/spectrum2d.ts`.
+
+### 🔤 Lyric Style — 16 model baru
+Karaoke Wipe · Word Pop · Pill Highlight · Prev/Next Focus · Cinematic Fade · Blur Reveal · Lower Third · Underline Sweep · Gold Luxury · Ice Chrome · Neon Sign · VHS RGB Split · Comic 3D · Letter Cascade · Wave Letters · Shake on Beat.
+- Kedip/jitter memakai noise deterministik sehingga preview dan hasil export identik.
+
 ## [Unreleased] - 2026-12-01 (Kie Studio)
 
 ### ✨ Kie Studio — halaman sendiri, bukan lagi di Playlist

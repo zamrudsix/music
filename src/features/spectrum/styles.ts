@@ -1,6 +1,8 @@
+import { SPECTRUM_2D_STYLES } from './spectrum2d';
 import { EDM_SPECTRUM_STYLES, REGGAE_SPECTRUM_STYLES, JAZZ_SPECTRUM_STYLES } from './genreSpectrum';
 
 export const SPECTRUM_STYLE_CATEGORIES = [
+  { category: '✨ Pro 2D Studio (Clean & Profesional)', styles: [...SPECTRUM_2D_STYLES] },
   { category: '🎧 EDM (Neon, Strobe, Bass Drop)', styles: [...EDM_SPECTRUM_STYLES] },
   { category: '🌴 Reggae (Rasta, Sun, Dub)', styles: [...REGGAE_SPECTRUM_STYLES] },
   { category: '🎷 Jazz (Brass, Piano, Lounge)', styles: [...JAZZ_SPECTRUM_STYLES] },
