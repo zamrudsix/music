@@ -79,7 +79,6 @@ const CORE: Array<[string, string, string]> = [
   ['Contemporary R&B','Contemporary R&B, 85 BPM, silky vocal, smooth 808s, airy pads, sensual groove','Hip-hop & R&B'],
   ['Neo Soul','Neo soul, 88 BPM, warm Rhodes, live drums, soulful layered vocal, organic groove','Hip-hop & R&B'],
   ['Old School Funk','Funk, 108 BPM, slap bass, wah guitar, tight horns, danceable groove','Hip-hop & R&B'],
-  ['Gospel Choir','Gospel, 100 BPM, powerful choir, Hammond organ, handclaps, joyful and uplifting','Hip-hop & R&B'],
 
   ['House','House, 124 BPM, four-on-the-floor kick, groovy bassline, piano stabs, filtered vocal chops, club energy','EDM'],
   ['Deep House','Deep house, 120 BPM, warm sub bass, soft pads, hypnotic groove, sunset lounge','EDM'],
@@ -119,7 +118,8 @@ const CORE: Array<[string, string, string]> = [
   ['Akustik Senja','Acoustic indie folk, 78 BPM, fingerpicked guitar, soft vocal, golden hour mood','Nusantara'],
   ['Hip-hop Jawa','Boom bap hip-hop, 90 BPM, Javanese rap flow, kendang samples, gritty bass','Nusantara'],
 
-  ['Worship Ballad','Contemporary worship ballad, 70 BPM, piano, strings, building dynamics, uplifting','Religi & Chill'],
+  ['Worship Ballad','Emotional uplifting contemporary Christian worship ballad, 70 BPM, 4/4, powerful mature male tenor vocal, warm soulful expressive delivery, heartfelt devotional atmosphere, beautiful grand piano introduction, gentle acoustic guitar arpeggios, lush atmospheric pads, warm melodic bass, emotional electric guitar swells, rich cinematic orchestral strings, organic live worship drums, intimate melodic verses, powerful unforgettable anthemic chorus, beautiful layered backing vocals, gradual dynamic crescendo, passionate soaring worship bridge, majestic final chorus with full band and rich harmonies, joyful hopeful heavenly atmosphere, polished modern Christian worship production, clear natural English pronunciation, completely original melody and composition.','Religi & Chill'],
+  ['Gospel Choir','Joyful uplifting traditional gospel choir celebration, 104 BPM, 4/4, powerful soulful lead vocal with a large mixed gospel choir, energetic call-and-response, warm Hammond B3 organ swells, bright acoustic piano, tight handclaps and foot stomps, warm walking bass, live drum kit with crisp snare, subtle brass stabs, rich layered backing vocals, soulful ad-libs and vocal runs, building energy verse by verse, explosive singalong chorus, key change before the final chorus, joyful victorious heavenly atmosphere, polished live church recording production, clear natural English pronunciation, completely original melody and composition.','Religi & Chill'],
   ['Worship Anthem','Worship anthem, 76 BPM, big drums, soaring guitars, congregation singalong','Religi & Chill'],
   ['Qasidah Modern','Modern qasidah pop, 90 BPM, rebana frame drum, oud, warm choir, devotional','Religi & Chill'],
   ['Sholawat Modern','Modern sholawat, 80 BPM, soft rebana, warm strings, gentle choir, peaceful devotion','Religi & Chill'],
@@ -130,7 +130,10 @@ const CORE: Array<[string, string, string]> = [
 ];
 
 export type StylePreset = [name: string, text: string, category: string];
-export const PRESETS: StylePreset[] = CORE.map(([n, c, k]): StylePreset => [n, `${c}, ${SUF[k]}`, k]);
+/** Preset yang sudah lengkap (sudah memuat produksi, struktur & "original melody") — dipakai apa adanya tanpa akhiran kategori. */
+const FULL_PRESETS = new Set(['Worship Ballad', 'Gospel Choir']);
+
+export const PRESETS: StylePreset[] = CORE.map(([n, c, k]): StylePreset => [n, FULL_PRESETS.has(n) ? c : `${c}, ${SUF[k]}`, k]);
 
 export const BOOST: Array<[string, string]> = [
   ['Hook 15 detik', 'instantly memorable hook within the first 15 seconds'],

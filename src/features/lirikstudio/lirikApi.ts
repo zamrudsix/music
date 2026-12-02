@@ -32,6 +32,10 @@ export interface LirikRequest {
   spoken: string;
   atmosphere: string;
   instrumental: boolean;
+  /** prompt Suno / style manual dari pengguna (opsional) */
+  customStyle?: string;
+  /** true: ditambahkan ke style otomatis; false: menggantikan style otomatis sepenuhnya */
+  customAppend?: boolean;
 }
 
 export interface LirikResult {
@@ -127,31 +131,60 @@ const SPOKEN_STYLE: Record<string, string> = {
   verse: 'spoken word verses',
 };
 
+/** Dasar style lengkap untuk genre tertentu (tanpa vokal & pengucapan — keduanya ditambahkan menyesuaikan pilihan). */
+const GENRE_BASE: Record<string, { base: string; vocal: string }> = {
+  'Worship Kontemporer': {
+    base: 'Emotional uplifting contemporary Christian worship ballad, 70 BPM, 4/4, warm soulful expressive delivery, heartfelt devotional atmosphere, beautiful grand piano introduction, gentle acoustic guitar arpeggios, lush atmospheric pads, warm melodic bass, emotional electric guitar swells, rich cinematic orchestral strings, organic live worship drums, intimate melodic verses, powerful unforgettable anthemic chorus, beautiful layered backing vocals, gradual dynamic crescendo, passionate soaring worship bridge, majestic final chorus with full band and rich harmonies, joyful hopeful heavenly atmosphere, polished modern Christian worship production',
+    vocal: 'powerful mature male tenor vocal',
+  },
+  Gospel: {
+    base: 'Joyful uplifting traditional gospel choir celebration, 104 BPM, 4/4, energetic call-and-response, warm Hammond B3 organ swells, bright acoustic piano, tight handclaps and foot stomps, warm walking bass, live drum kit with crisp snare, subtle brass stabs, rich layered backing vocals, soulful ad-libs and vocal runs, building energy verse by verse, explosive singalong chorus, key change before the final chorus, joyful victorious heavenly atmosphere, polished live church recording production',
+    vocal: 'powerful soulful lead vocal with a large mixed gospel choir',
+  },
+};
+
+const uniqTags = (tags: string[]) => {
+  const seen = new Set<string>();
+  return tags
+    .flatMap((t) => t.split(','))
+    .map((t) => t.trim())
+    .filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
+};
+
+/** Gabung tag; bila melebihi batas, buang tag dari belakang (bukan memotong di tengah kata). */
+const joinTags = (tags: string[], max = STYLE_MAX) => {
+  const list = uniqTags(tags);
+  while (list.length > 1 && list.join(', ').length > max) list.pop();
+  return list.join(', ').slice(0, max);
+};
+
 export function buildStyle(r: LirikRequest): string {
+  const custom = (r.customStyle ?? '').replace(/\s*\n\s*/g, ' ').trim();
+  if (custom && !r.customAppend) return custom.slice(0, STYLE_MAX);
+
+  const lang = find(LANGUAGES, r.language)?.value ?? r.language;
+  const gb = GENRE_BASE[r.genre];
   const tags: string[] = [];
-  tags.push(r.genre.replace(/\s*\(([^)]*)\)\s*/g, ', $1').replace(/\s*\/\s*/g, ' / ').trim());
-  const mood = MOOD_TAGS[r.mood] ?? r.mood;
-  if (mood) tags.push(mood);
+  tags.push(gb ? gb.base : r.genre.replace(/\s*\(([^)]*)\)\s*/g, ', $1').replace(/\s*\/\s*/g, ' / ').trim());
   if (r.instrumental) {
     tags.push('instrumental', 'no vocals');
   } else {
-    const v = VOCAL_STYLE[r.vocal];
-    if (v) tags.push(v);
-    const lang = find(LANGUAGES, r.language)?.value ?? r.language;
-    tags.push(`${lang} lyrics`);
+    tags.push(VOCAL_STYLE[r.vocal] ?? gb?.vocal ?? '');
+  }
+  const mood = MOOD_TAGS[r.mood] ?? r.mood;
+  if (mood) tags.push(mood);
+  if (!r.instrumental) {
+    if (!gb) tags.push(`${lang} lyrics`);
     const sp = SPOKEN_STYLE[r.spoken];
     if (sp) tags.push(sp);
   }
   const atm = (find(ATMOSPHERES, r.atmosphere) as { hint?: string } | undefined)?.hint;
   if (atm) tags.push(atm);
-  tags.push('professional studio mix');
-  // buang duplikat, jaga batas panjang
-  const seen = new Set<string>();
-  const uniq = tags
-    .flatMap((t) => t.split(','))
-    .map((t) => t.trim())
-    .filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
-  return uniq.join(', ').slice(0, STYLE_MAX);
+  tags.push(gb ? 'polished mix' : 'professional studio mix');
+  if (gb && !r.instrumental) tags.push(`clear natural ${lang} pronunciation`);
+  if (gb) tags.push('completely original melody and composition');
+  if (custom) tags.push(custom); // mode tambahkan
+  return joinTags(tags);
 }
 
 /** Judul cadangan dari ide pengguna (dipakai untuk mode instrumental / bila Kie tidak memberi judul). */

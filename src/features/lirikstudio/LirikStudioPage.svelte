@@ -139,6 +139,28 @@
           </div>
         </div>
 
+        <div class="field">
+          <div class="field-top">
+            <label for="ls-custom">Prompt Suno manual <span class="optional">(opsional)</span></label>
+            <small class:warn={f.customStyle.length > STYLE_MAX}>{f.customStyle.length}/{STYLE_MAX}</small>
+          </div>
+          <textarea
+            id="ls-custom"
+            class="wish"
+            style="min-height:84px"
+            maxlength="1000"
+            spellcheck="false"
+            placeholder="Tempel prompt style Suno milikmu, mis. “Emotional uplifting contemporary Christian worship ballad, 70 BPM, …”"
+            bind:value={ls.form.customStyle}
+            oninput={() => ls.saveForm()}
+          ></textarea>
+          <label class="check" style="margin-top:6px">
+            <input type="checkbox" bind:checked={ls.form.customAppend} disabled={!f.customStyle.trim()} onchange={() => ls.saveForm()} />
+            <span>Tambahkan ke style otomatis (bila tidak dicentang, prompt ini <b>menggantikan</b> style otomatis).</span>
+          </label>
+          <p class="note">Hanya memengaruhi kolom Style. Genre Gospel &amp; Worship Kontemporer sudah memakai style lengkap otomatis.</p>
+        </div>
+
         <button class="engine" onclick={() => ls.openKeys()} title="Kelola API key Kie.ai">
           <span class="dot" class:ok={keyCount > 0}></span>
           <span>

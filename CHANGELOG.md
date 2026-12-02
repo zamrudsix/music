@@ -1,3 +1,15 @@
+## [v4.3.72] - 2026-12-02 (Gospel style lengkap, Prompt Suno manual)
+
+### 🎵 2 style Gospel/Worship diganti dengan prompt Suno lengkap (Kie Studio → Style preset)
+- **Worship Ballad** (70 BPM): piano grand intro, arpeggio gitar akustik, pads, strings sinematik, drum worship live, bridge membara, final chorus megah.
+- **Gospel Choir** (104 BPM): paduan suara call-and-response, Hammond B3, handclaps, brass stab, ad-lib vokal, key change sebelum final chorus.
+- Keduanya dipindah ke kategori **Religi & Chill** dan dipakai **apa adanya** (tanpa akhiran kategori), jadi hasilnya sama dengan prompt yang ditulis.
+
+### ✍️ Lirik Studio
+- Genre **Worship Kontemporer** dan **Gospel** otomatis memakai style lengkap yang sama (vokal & bahasa mengikuti pilihanmu; vokal "Bebas" → tenor pria / lead soul + koor).
+- Kolom baru **Prompt Suno manual (opsional)**: tempel prompt style sendiri. Default **menggantikan** style otomatis; centang "Tambahkan ke style otomatis" untuk menggabungkan.
+- Style yang terlalu panjang kini dipotong per tag (tidak lagi terpotong di tengah kata).
+
 ## [v4.3.71] - 2026-12-02 (Lirik Studio → API Kie.ai)
 
 ### 🔁 Lirik Studio sekarang memakai API Kie.ai

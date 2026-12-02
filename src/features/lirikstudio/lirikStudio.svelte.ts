@@ -23,6 +23,8 @@ export interface LirikForm {
   spoken: string;
   atmosphere: string;
   instrumental: boolean;
+  customStyle: string;
+  customAppend: boolean;
 }
 
 export interface LirikHistoryItem {
@@ -65,6 +67,8 @@ export const defaultForm = (): LirikForm => ({
   spoken: 'none',
   atmosphere: 'Bebas',
   instrumental: false,
+  customStyle: '',
+  customAppend: false,
 });
 
 class LirikStudio {
@@ -174,6 +178,8 @@ class LirikStudio {
       spoken: f.spoken,
       atmosphere: f.atmosphere,
       instrumental: f.instrumental,
+      customStyle: f.customStyle,
+      customAppend: f.customAppend,
     };
 
     this.busy = true;
