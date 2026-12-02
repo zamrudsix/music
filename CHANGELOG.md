@@ -1,4 +1,4 @@
-## [v4.3.67] - 2026-12-02 (Lirik Studio, Pro 2D, Lyric Styles)
+## [v4.3.70] - 2026-12-02 (Lirik Studio, Pro 2D, Lyric Styles)
 
 ### ✨ Lirik Studio — menu baru "Buat Lirik" (di bawah Kie Studio)
 - Halaman sendiri untuk membuat **judul + lirik + style** lagu dengan AI, mengikuti tata letak: Bahan Lagu · Hasil.
