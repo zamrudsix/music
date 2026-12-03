@@ -2,6 +2,7 @@ import type { SpectrumConfig } from '../../lib/types/project';
 import { Spectrum3DRenderer, isSpectrum3DStyle } from './spectrum3d';
 import { Spectrum2DRenderer, isSpectrum2DStyle } from './spectrum2d';
 import { GenreSpectrumRenderer, isGenreSpectrumStyle } from './genreSpectrum';
+import { UniqueSpectrumRenderer, isUniqueSpectrumStyle } from './uniqueSpectrum';
 
 // Color palette presets for multi-color spectrum styles
 const RAINBOW_PALETTE = ['#f43f5e', '#f97316', '#fbbf24', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7'];
@@ -17,6 +18,7 @@ export class SpectrumRenderer {
   private fx3d = new Spectrum3DRenderer();
   // EDM / Reggae / Jazz styles (song-clock driven, export-safe)
   private fxGenre = new GenreSpectrumRenderer();
+  private fxUnique = new UniqueSpectrumRenderer();
   // Pro 2D collection (smoothed, peak-hold, song-clock driven, export-safe)
   private fx2d = new Spectrum2DRenderer();
 
@@ -73,6 +75,8 @@ export class SpectrumRenderer {
       this.fx3d.render(ctx, width, height, posX, posY, scale, scaleFactor, config, frequencies, beatFactor, songTime, style);
     } else if (isSpectrum2DStyle(style)) {
       this.fx2d.render(ctx, width, height, posX, posY, scale, scaleFactor, config, frequencies, beatFactor, songTime, style);
+    } else if (isUniqueSpectrumStyle(style)) {
+      this.fxUnique.render(ctx, width, height, posX, posY, scale, scaleFactor, config, frequencies, beatFactor, songTime, style);
     } else if (isGenreSpectrumStyle(style)) {
       this.fxGenre.render(ctx, width, height, posX, posY, scale, scaleFactor, config, frequencies, beatFactor, songTime, style);
     } else if (style === 'Orbit Rings' || style === 'Pulse Spikes' || style === 'Frequency Ribbons' || style === 'Beat Orbs' || style === 'Sonic Ripple') {

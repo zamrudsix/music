@@ -7,14 +7,27 @@ import {
   VERSION_LETTERS,
   createTask,
   fetchCredit,
+  fmtTime,
   pollTask,
   sanitizeFileName,
   friendlyFail,
+  uploadCoverAudio,
   type KieApiTrack,
   type KieCreateInput,
   type LabKey,
   type LabValues,
 } from './kieApi';
+import {
+  COVER_LIMIT_SEC,
+  COVER_MAX_BYTES,
+  decodeAt,
+  isAudioFile,
+  lyricsBuffer,
+  polishStyle,
+  probeDuration,
+  trimToWav,
+} from './kieAudio';
+import { GroqService } from '../lyrics/groq';
 
 /* ───────────────────────── tipe ───────────────────────── */
 
@@ -40,11 +53,17 @@ export interface KieTrack {
   variety: number;
   model: string;
   instrumental: boolean;
-  gender: 'm' | 'f';
+  gender: 'm' | 'f' | '';
   lab: LabValues;
   persona: string;
   personaModel: string;
   lyrics: string;
+  /** true bila dibuat lewat mode Unggah Cover */
+  cover?: boolean;
+  /** nama file audio sumber (hanya untuk tampilan) */
+  coverName?: string;
+  /** link audio sumber di server Kie (kedaluwarsa 24 jam) */
+  coverUrl?: string;
   status: 'pending' | 'success' | 'fail';
   error: string;
   stateText: string;
@@ -61,9 +80,16 @@ export interface KieTrack {
   spent: number | null;
 }
 
+export type KieMode = 'new' | 'cover';
+export type LyricsLang = 'id' | 'en' | 'auto';
+
 export interface KieForm {
+  mode: KieMode;
   type: 'vocal' | 'instrumental';
-  gender: 'm' | 'f';
+  /** '' = pakai default API */
+  gender: 'm' | 'f' | '';
+  /** bahasa untuk Auto Lyric */
+  lyricsLang: LyricsLang;
   model: string;
   title: string;
   lyrics: string;
@@ -82,11 +108,13 @@ export interface RunningTask {
   state: string;
 }
 
-export const emptyLab = (): LabValues => ({ style_weight: null, weirdness_constraint: null, duration: null });
+export const emptyLab = (): LabValues => ({ style_weight: null, weirdness_constraint: null, duration: null, audio_weight: null });
 
 export const defaultForm = (): KieForm => ({
+  mode: 'new',
   type: 'vocal',
   gender: 'm',
+  lyricsLang: 'id',
   model: 'V6',
   title: '',
   lyrics: '',
@@ -203,9 +231,21 @@ class KieStudio {
   durTime = $state(0);
   volume = $state(0.8);
 
+  /* mode Unggah Cover (file tidak ikut draft: File tidak bisa disimpan di localStorage) */
+  coverFile = $state.raw<File | null>(null);
+  coverDuration = $state(0);
+  coverName = $state('');
+  coverPreview = $state('');
+  coverTrimmed = $state(false);
+  coverBusy = $state<'' | 'probe' | 'trim' | 'lyrics'>('');
+  lyricsStatus = $state('');
+
   /* toast */
   toastMsg = $state('');
 
+  private pendingCover = new Map<string, File>();
+  private coverUpload: { file: File; url: string; at: number } | null = null;
+  private lyricsAbort: AbortController | null = null;
   private audio: HTMLAudioElement | null = null;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private reserved: Record<string, number> = {};
@@ -339,9 +379,142 @@ class KieStudio {
   /* ───────── form ───────── */
 
   resetForm() {
-    const keep = { type: this.form.type, gender: this.form.gender, model: this.form.model };
+    const keep = { mode: this.form.mode, type: this.form.type, gender: this.form.gender, model: this.form.model, lyricsLang: this.form.lyricsLang };
     this.form = { ...defaultForm(), ...keep };
     this.errors = [];
+    if (keep.mode === 'cover') this.clearCover();
+  }
+
+  /* ───────── mode Unggah Cover ───────── */
+
+  get coverTooLong(): boolean {
+    return this.coverDuration > COVER_LIMIT_SEC;
+  }
+
+  setMode(mode: KieMode) {
+    if (this.form.mode === mode) return;
+    this.form.mode = mode;
+    this.errors = [];
+  }
+
+  private releaseCoverUrl() {
+    if (this.coverPreview) URL.revokeObjectURL(this.coverPreview);
+    this.coverPreview = '';
+  }
+
+  async setCoverFile(file: File) {
+    if (!isAudioFile(file)) return this.showError('File bukan audio. Pakai MP3, WAV, M4A, OGG atau FLAC.');
+    if (file.size > COVER_MAX_BYTES) return this.showError('File terlalu besar (maks. 200 MB).');
+    this.lyricsAbort?.abort();
+    this.coverBusy = 'probe';
+    try {
+      let dur = await probeDuration(file);
+      if (!dur) dur = (await decodeAt(file, 8000)).duration; // metadata tidak terbaca → hitung dari hasil decode
+      this.releaseCoverUrl();
+      this.coverFile = file;
+      this.coverDuration = dur;
+      this.coverName = file.name;
+      this.coverTrimmed = false;
+      this.coverPreview = URL.createObjectURL(file);
+      this.coverUpload = null;
+      this.errors = [];
+    } catch (e: any) {
+      this.showError(e?.message || 'Audio tidak dapat dibaca.');
+    } finally {
+      this.coverBusy = '';
+    }
+  }
+
+  clearCover() {
+    this.lyricsAbort?.abort();
+    this.releaseCoverUrl();
+    this.coverFile = null;
+    this.coverDuration = 0;
+    this.coverName = '';
+    this.coverTrimmed = false;
+    this.coverUpload = null;
+    this.coverBusy = '';
+    this.lyricsStatus = '';
+  }
+
+  /** Buang bagian belakang audio sampai 3:59 — diproses di perangkat, file asli tidak diubah. */
+  async trimCover() {
+    const src = this.coverFile;
+    if (!src || this.coverBusy) return;
+    this.coverBusy = 'trim';
+    try {
+      const { blob, duration } = await trimToWav(src);
+      const base = this.coverName.replace(/\.[^.]+$/, '') || 'cover';
+      const out = new File([blob], `${base} (3-59).wav`, { type: 'audio/wav' });
+      this.releaseCoverUrl();
+      this.coverFile = out;
+      this.coverDuration = duration;
+      this.coverName = out.name;
+      this.coverTrimmed = true;
+      this.coverPreview = URL.createObjectURL(out);
+      this.coverUpload = null;
+      this.toast(`Audio dipotong ke ${fmtTime(duration)}`);
+    } catch (e: any) {
+      this.showError(e?.message || 'Gagal memotong audio.');
+    } finally {
+      this.coverBusy = '';
+    }
+  }
+
+  /** Transkripsi lirik dari audio sumber dengan Whisper (Groq) — memakai key yang sama dengan menu Lyrics. */
+  async autoLyrics() {
+    const src = this.coverFile;
+    if (!src || this.coverBusy) return;
+    const key = (localStorage.getItem('groq_api_key') || '').trim();
+    if (!key) return this.showError('Auto Lyric butuh Groq API key. Isi dulu di menu Lyrics (Auto Lyrics), lalu coba lagi.');
+    this.coverBusy = 'lyrics';
+    this.lyricsStatus = 'Membaca audio…';
+    const ctrl = new AbortController();
+    this.lyricsAbort = ctrl;
+    try {
+      const buf = await lyricsBuffer(src);
+      const segs = await GroqService.transcribeAudioBuffer(
+        buf,
+        key,
+        'whisper-large-v3',
+        ctrl.signal,
+        (status) => (this.lyricsStatus = status),
+        this.form.lyricsLang
+      );
+      if (ctrl.signal.aborted) return;
+      const text = segs.map((s) => s.text.trim()).filter(Boolean).join('\n').slice(0, 5000);
+      if (!text) this.toast('Tidak ada lirik terdeteksi (mungkin audio instrumental)');
+      else {
+        this.form.lyrics = text;
+        this.toast('Lirik terdeteksi — periksa dan rapikan sebelum dikirim');
+      }
+    } catch (e: any) {
+      if (!ctrl.signal.aborted) this.showError(`Auto Lyric gagal: ${e?.message || e}`);
+    } finally {
+      if (this.lyricsAbort === ctrl) this.lyricsAbort = null;
+      this.coverBusy = '';
+      this.lyricsStatus = '';
+    }
+  }
+
+  cycleLyricsLang() {
+    const order: LyricsLang[] = ['id', 'en', 'auto'];
+    this.form.lyricsLang = order[(order.indexOf(this.form.lyricsLang) + 1) % order.length];
+  }
+
+  /** "Perhalus Gaya": rapikan, hapus duplikat & rujukan artis, terjemahkan istilah umum ke tag Inggris. */
+  polishStyleText() {
+    const before = this.form.style;
+    const out = polishStyle(before, this.form.mode === 'cover');
+    if (!out) return this.toast('Tulis style dulu');
+    if (out === before.trim()) return this.toast('Style sudah rapi');
+    this.form.style = out;
+    this.toast('Style dirapikan');
+  }
+
+  /** Dipanggil saat pratinjau audio sumber diputar — jangan tabrakan dengan pemutar Library. */
+  pauseForPreview() {
+    this.audio?.pause();
   }
 
   saveDraft() {
@@ -359,8 +532,10 @@ class KieStudio {
   /** Muat parameter sebuah lagu kembali ke komposer ("Ulang"). */
   loadIntoForm(t: KieTrack) {
     this.form = {
+      mode: t.cover ? 'cover' : 'new',
+      lyricsLang: this.form.lyricsLang,
       type: t.instrumental ? 'instrumental' : 'vocal',
-      gender: t.gender || 'm',
+      gender: t.gender === undefined ? 'm' : t.gender,
       model: t.model,
       title: t.base.slice(0, 72),
       lyrics: t.lyrics || '',
@@ -372,7 +547,7 @@ class KieStudio {
       personaModel: t.personaModel || 'style_persona',
     };
     this.errors = [];
-    this.toast('Parameter dimuat ke Komposer');
+    this.toast(t.cover ? 'Parameter dimuat — pilih lagi audio sumbernya' : 'Parameter dimuat ke Komposer');
   }
 
   setLab(name: LabKey, v: number | null) {
@@ -389,9 +564,16 @@ class KieStudio {
     const title = f.title.trim();
     const style = f.style.trim();
     const lyrics = f.lyrics.trim();
+    const cover = f.mode === 'cover';
+    const coverFile = this.coverFile;
+    if (cover) {
+      if (!coverFile) return 'Unggah audio sumber dulu.';
+      if (this.coverBusy) return 'Tunggu audio selesai diproses.';
+      if (this.coverTooLong) return `Audio sumber ${fmtTime(this.coverDuration)} melebihi batas 4 menit. Klik tombol potong dulu.`;
+    }
     if (!title) return 'Masukkan judul terlebih dahulu.';
     if (!style) return 'Style utama wajib diisi.';
-    if (!instrumental && !lyrics) return 'Lirik masih kosong.';
+    if (!instrumental && !lyrics && !cover) return 'Lirik masih kosong.';
     if (this.keys.length === 0) {
       this.keysOpen = true;
       return 'Tambahkan API key Kie.ai terlebih dahulu.';
@@ -428,6 +610,7 @@ class KieStudio {
       persona: f.persona.trim(),
       personaModel: f.personaModel,
       lyrics: instrumental ? '' : lyrics,
+      ...(cover ? { cover: true, coverName: this.coverName } : {}),
       status: 'pending',
       error: '',
       stateText: 'mengirim…',
@@ -443,11 +626,12 @@ class KieStudio {
       trackId: '',
       spent: null,
     });
+    if (cover && coverFile) this.pendingCover.set(id, coverFile);
     this.filter = 'all';
     this.query = '';
     this.selectedId = id;
     this.saveLibrary();
-    this.toast('1 task dikirim — boleh generate lagi');
+    this.toast(cover ? '1 task cover dikirim — boleh buat lagi' : '1 task dikirim — boleh generate lagi');
     void this.runTask(id, true);
     return null;
   }
@@ -469,7 +653,19 @@ class KieStudio {
       lab: t.lab,
       persona: t.persona,
       personaModel: t.personaModel,
+      coverUrl: t.cover ? t.coverUrl : undefined,
     };
+  }
+
+  /** Unggah audio sumber (dipakai ulang bila file yang sama dibuat cover lagi dalam 20 jam). */
+  private async uploadCoverFor(apiKey: string, id: string): Promise<string> {
+    const file = this.pendingCover.get(id);
+    if (!file) throw new KieError('task', 'File audio sumber tidak ditemukan. Pilih audio lagi lalu kirim ulang.');
+    const c = this.coverUpload;
+    if (c && c.file === file && Date.now() - c.at < 20 * 3600 * 1000) return c.url;
+    const url = await uploadCoverAudio(apiKey, file, file.name);
+    this.coverUpload = { file, url, at: Date.now() };
+    return url;
   }
 
   private async runTask(id: string, fresh: boolean) {
@@ -493,6 +689,12 @@ class KieStudio {
       if (!apiKey) throw new KieError('auth', 'API key tidak ditemukan. Tambahkan lagi di Kelola API key.');
       if (fresh) {
         try {
+          if (first.cover) {
+            setState('mengunggah audio…');
+            first.coverUrl = await this.uploadCoverFor(apiKey, id);
+            this.saveLibrary();
+            setState('mengirim…');
+          }
           const taskId = await createTask(apiKey, this.input(first));
           const t = this.find(id);
           if (t) t.taskId = taskId;
@@ -522,6 +724,7 @@ class KieStudio {
       setState('gagal');
       this.showError(`${first.title}: ${msg}`, true);
     } finally {
+      this.pendingCover.delete(id);
       this.saveLibrary();
       setTimeout(() => {
         this.tasks = this.tasks.filter((r) => r.id !== id);

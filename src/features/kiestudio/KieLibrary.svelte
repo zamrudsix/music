@@ -111,6 +111,7 @@
               <span class="badge wait"><span class="spinner"></span>{t.stateText || 'Proses'}</span>
             {/if}
             <span class="badge">{t.instrumental ? 'Instrumental' : 'Vokal'}</span>
+            {#if t.cover}<span class="badge cover-badge">Cover</span>{/if}
             <span class="badge">{MODEL_SHORT[t.model] || t.model}</span>
             {#if inPl}<span class="badge inpl"><KieIcon name="check" size="xs" />Di playlist</span>{/if}
             {#if kie.isExpired(t)}<span class="badge fail" title="File di server Kie hanya disimpan 14 hari">Mungkin kedaluwarsa</span>{/if}

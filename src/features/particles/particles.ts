@@ -1,5 +1,6 @@
 import type { ParticleConfig } from '../../lib/types/project';
 import { GenreParticleEngine, isGenreParticlePreset } from './genreParticles';
+import { UniqueParticleEngine, isUniqueParticlePreset } from './uniqueParticles';
 
 export interface Particle {
   x: number;
@@ -28,6 +29,7 @@ export class ParticleSystem {
   currentPreset: string = '';
   // EDM / Reggae / Jazz presets (data-driven engine)
   private genre = new GenreParticleEngine();
+  private unique = new UniqueParticleEngine();
 
   constructor(width: number, height: number) {
     this.resize(width, height);
@@ -318,6 +320,11 @@ export class ParticleSystem {
     audioBands?: Uint8Array
   ) {
     if (!config.enabled) return;
+
+    if (isUniqueParticlePreset(config.preset)) {
+      this.unique.render(ctx, config, this.width, this.height, rawBeatFactor, isMoving, audioBands);
+      return;
+    }
 
     if (isGenreParticlePreset(config.preset)) {
       this.genre.render(ctx, config, this.width, this.height, rawBeatFactor, isMoving, audioBands);

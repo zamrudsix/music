@@ -23,8 +23,12 @@ export const KIE_MODELS: Record<string, string> = {
 export const MODEL_SHORT: Record<string, string> = { V6: 'V6', V6_MINI: 'V6 Mini', V6_WILD: 'V6 Wild' };
 export const VARIETY_LABELS = ['0 · Minimal', '1 · Normal', '2 · Tinggi', '3 · Ekstra', '4 · Maksimal'];
 
-export type LabKey = 'style_weight' | 'weirdness_constraint' | 'duration';
+export type LabKey = 'style_weight' | 'weirdness_constraint' | 'duration' | 'audio_weight';
 export type LabValues = Record<LabKey, number | null>;
+
+/** Endpoint file upload Kie (host terpisah dari api.kie.ai). File dihapus otomatis setelah 24 jam. */
+export const KIE_UPLOAD_BASE = 'https://kieai.redpandaai.co';
+export const COVER_MODEL = 'ai-music-api/upload-and-cover-audio';
 
 /** Semua yang dibutuhkan untuk membuat 1 task. */
 export interface KieCreateInput {
@@ -34,11 +38,14 @@ export interface KieCreateInput {
   instrumental: boolean;
   style: string;
   lyrics: string;
-  gender: 'm' | 'f';
+  /** '' = pakai default API (parameter vocal_gender tidak dikirim) */
+  gender: 'm' | 'f' | '';
   negative: string;
   lab: LabValues;
   persona: string;
   personaModel: string;
+  /** URL audio sumber (hasil upload ke Kie) — bila terisi, task dibuat sebagai COVER */
+  coverUrl?: string;
 }
 
 export interface KieApiTrack {
@@ -112,6 +119,7 @@ export async function fetchCredit(apiKey: string): Promise<number | null> {
 /* ---------- payload ---------- */
 
 export function buildPayload(it: KieCreateInput): { model: string; input: Record<string, unknown> } {
+  const cover = !!it.coverUrl;
   const input: Record<string, unknown> = {
     model: it.model,
     title: it.apiTitle.slice(0, 80),
@@ -119,20 +127,62 @@ export function buildPayload(it: KieCreateInput): { model: string; input: Record
     custom_mode: true,
     instrumental: it.instrumental,
   };
+  if (cover) input.upload_url = it.coverUrl;
   if (it.style) input.style = it.style;
   if (!it.instrumental) {
-    input.lyrics = it.lyrics;
-    input.vocal_gender = it.gender;
+    // cover boleh tanpa lirik (lirik asli audio dipakai model); generate biasa selalu mengirim lirik
+    if (it.lyrics || !cover) input.lyrics = it.lyrics;
+    if (it.gender) input.vocal_gender = it.gender;
   }
   if (it.negative) input.negative_tags = it.negative;
   if (it.lab.style_weight != null) input.style_weight = it.lab.style_weight;
   if (it.lab.weirdness_constraint != null) input.weirdness_constraint = it.lab.weirdness_constraint;
-  if (it.lab.duration != null) input.duration = it.lab.duration;
+  if (cover) {
+    if (it.lab.audio_weight != null) input.audio_weight = it.lab.audio_weight;
+  } else if (it.lab.duration != null) {
+    input.duration = it.lab.duration;
+  }
   if (it.persona) {
     input.persona_id = it.persona;
     input.persona_model = it.personaModel || 'style_persona';
   }
-  return { model: 'ai-music-api/generate', input };
+  return { model: cover ? COVER_MODEL : 'ai-music-api/generate', input };
+}
+
+/**
+ * Unggah audio sumber ke penyimpanan sementara Kie (dihapus setelah 24 jam) → URL publik untuk `upload_url`.
+ * POST {KIE_UPLOAD_BASE}/api/file-stream-upload  (multipart: file, uploadPath, fileName)
+ */
+export async function uploadCoverAudio(apiKey: string, file: Blob, fileName: string): Promise<string> {
+  if (!apiKey.trim()) throw new KieError('auth', 'Masukkan API key Kie.ai dulu.');
+  const safe = fileName.replace(/[^\w.\-]+/g, '_').slice(-80) || 'cover.wav';
+  const form = new FormData();
+  form.append('file', file, safe);
+  form.append('uploadPath', 'audio/cover');
+  form.append('fileName', `${Date.now().toString(36)}_${safe}`);
+  let res: Response;
+  try {
+    res = await fetch(`${KIE_UPLOAD_BASE}/api/file-stream-upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey.trim()}` },
+      body: form,
+    });
+  } catch {
+    throw new KieError('network', 'Gagal mengunggah audio ke Kie. Periksa koneksi internet kamu (atau file terlalu besar).');
+  }
+  let json: any = null;
+  try {
+    json = await res.json();
+  } catch {
+    /* body bukan JSON */
+  }
+  const code = typeof json?.code === 'number' ? json.code : res.status;
+  const url = json?.data?.downloadUrl;
+  if (!res.ok || (code !== 200 && json?.success !== true) || typeof url !== 'string' || !/^https?:\/\//.test(url)) {
+    if (res.ok && code === 200) throw new KieError('server', 'Upload berhasil tetapi Kie tidak mengembalikan link audio.');
+    throw mapError(code, json?.msg, res.status);
+  }
+  return url;
 }
 
 export async function createTask(apiKey: string, it: KieCreateInput): Promise<string> {
@@ -240,6 +290,9 @@ export function friendlyFail(m: unknown): string {
   const t = String(m || 'Generasi gagal diproses.');
   if (/existing recording|catalog|copyright/i.test(t)) {
     return 'Ditolak Suno: teks/audio terdeteksi sebagai karya yang sudah ada. Pakai lirik dan style orisinal (tanpa nama artis/band).';
+  }
+  if (/upload.?url|audio.*(too long|duration|length)|exceed.*(minute|second)/i.test(t)) {
+    return 'Audio sumber ditolak Kie (durasi terlalu panjang atau link tidak valid). Potong audio ke 3:59 lalu coba lagi.';
   }
   if (/sensitive/i.test(t)) return 'Teks terkena filter kata sensitif. Hindari nama artis/band, lirik berhak cipta, atau kata yang dilarang.';
   return t;

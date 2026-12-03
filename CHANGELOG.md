@@ -1,3 +1,16 @@
+## [v4.3.73] - 2026-12-03 (Cover lagu Kie, Spectrum Unik, Particles Unik)
+
+### 🎤 Kie Studio — mode "Unggah Cover"
+- Toggle **Buat Baru / Unggah Cover**; unggah audio sumber (drag & drop), pratinjau audio, peringatan batas 4 menit + tombol **Potong ke 3:59** (diproses di perangkat).
+- **Auto Lyric** (Whisper/Groq, pakai key Groq yang sama), pilihan bahasa lirik, **Perhalus Gaya** (rapikan style, buang rujukan artis), gender vokal opsional ("Gunakan default API"), slider **Kemiripan Audio Asli**.
+- Lirik boleh kosong di mode cover. Badge "Cover" di Library & Detail.
+
+### 🌀 Spectrum — 24 style unik (kategori "Unik — Satu Ide per Style")
+- Aurora Curtain, Sonic Jellyfish, Firework Bloom, Spiral Galaxy Arms, Sonar Radar, Arc Reactor HUD, Silk Flag, dan lainnya — masing-masing dengan gerak berbeda.
+
+### ✨ Particles — 25 preset unik (grup "Unik (Gerakan Beda Semua)")
+- Fireflies Blink, Tornado Funnel, Warp Starfield, Matrix Digits, DNA Helix, Kaleido Shards, dan lainnya — tiap preset punya gerak & palet sendiri.
+
 ## [v4.3.72] - 2026-12-02 (Gospel style lengkap, Prompt Suno manual)
 
 ### 🎵 2 style Gospel/Worship diganti dengan prompt Suno lengkap (Kie Studio → Style preset)

@@ -50,6 +50,33 @@
       <option value="Jazz Starlit Night">Jazz Starlit Night</option>
       <option value="Jazz Soft Rain">Jazz Soft Rain</option>
       </optgroup>
+      <optgroup label="🌀 Unik (Gerakan Beda Semua)">
+      <option value="Fireflies Blink">Fireflies Blink</option>
+      <option value="Snow Crystals">Snow Crystals</option>
+      <option value="Sakura Storm">Sakura Storm</option>
+      <option value="Rain Ripples">Rain Ripples</option>
+      <option value="Meteor Shower">Meteor Shower</option>
+      <option value="Tornado Funnel">Tornado Funnel</option>
+      <option value="Orbit Satellites">Orbit Satellites</option>
+      <option value="Heart Balloons">Heart Balloons</option>
+      <option value="Bubble Pop">Bubble Pop</option>
+      <option value="Warp Starfield">Warp Starfield</option>
+      <option value="Sunbeam Motes">Sunbeam Motes</option>
+      <option value="Pulse Rings">Pulse Rings</option>
+      <option value="Matrix Digits">Matrix Digits</option>
+      <option value="Paper Ribbons">Paper Ribbons</option>
+      <option value="Autumn Gust">Autumn Gust</option>
+      <option value="Pixel Drift">Pixel Drift</option>
+      <option value="Spark Fountain">Spark Fountain</option>
+      <option value="Magnet Swarm">Magnet Swarm</option>
+      <option value="Sky Lanterns">Sky Lanterns</option>
+      <option value="Glitch Squares">Glitch Squares</option>
+      <option value="Smoke Rings">Smoke Rings</option>
+      <option value="Aurora Wisps">Aurora Wisps</option>
+      <option value="DNA Helix">DNA Helix</option>
+      <option value="Dot Grid Shockwave">Dot Grid Shockwave</option>
+      <option value="Kaleido Shards">Kaleido Shards</option>
+      </optgroup>
       <optgroup label="Klasik">
       <option value="Classic Particle Visualizer">Classic Particle Visualizer</option>
       <option value="Floating Particles">Floating Particles</option>

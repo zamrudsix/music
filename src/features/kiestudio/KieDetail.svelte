@@ -44,6 +44,7 @@
               <span class="badge wait"><span class="spinner"></span>{t.stateText || 'Proses'}</span>
             {/if}
             <span class="badge">{t.instrumental ? 'Instrumental' : 'Vokal'}</span>
+            {#if t.cover}<span class="badge cover-badge">Cover</span>{/if}
             <span class="badge">{MODEL_SHORT[t.model] || t.model}</span>
             <button class="like" class:on={t.liked} style="position:static;width:auto;height:auto;padding:2px 6px" onclick={() => kie.toggleLike(t)} title="Sukai">
               <KieIcon name="heart" size="sm" />
@@ -89,6 +90,7 @@
         <div class="d-sec-head"><span><KieIcon name="info" size="xs" />Info</span></div>
         <div class="d-kv">
           <span>Dibuat</span><b>{new Date(t.createdAt).toLocaleString('id-ID')}</b>
+          {#if t.cover}<span>Audio sumber</span><b title={t.coverName}>{t.coverName || '—'}</b>{/if}
           <span>Versi</span><b>{t.ver ? `Versi ${t.ver}` : '—'}</b>
           <span>Durasi</span><b>{t.duration ? fmtTime(t.duration) : '—'}</b>
           <span>API key</span><b>{t.keyNo ? '#' + t.keyNo : '—'}</b>

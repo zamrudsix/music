@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { kieStudio as kie } from './kieStudio.svelte';
+  import { kieStudio as kie, emptyLab } from './kieStudio.svelte';
   import { KIE_MODELS, TASK_COST, VARIETY_LABELS, fmtTime, type LabKey } from './kieApi';
+  import { COVER_CUT_SEC, COVER_LIMIT_SEC } from './kieAudio';
   import { BOOST, LYRIC_TAGS, NEG_FRESH, PRESETS, PRESET_CATS, ROLL } from './kiePresets';
   import KieIcon from './KieIcon.svelte';
 
@@ -13,30 +14,44 @@
   let copiedLyrics = $state(false);
   let copiedStyle = $state(false);
 
+  let dragOver = $state(false);
+
   const f = $derived(kie.form);
+  const cover = $derived(f.mode === 'cover');
   const vocal = $derived(f.type === 'vocal');
+  const coverBusy = $derived(kie.coverBusy !== '');
   const nextKey = $derived(kie.nextKey());
   const presetList = $derived(
     PRESETS.map((p, i) => ({ p, i })).filter(({ p }) => presetCat === 'Semua' || p[2] === presetCat)
   );
 
-  const LAB_ROWS: Array<{ key: LabKey; name: string; icon: string; hint: string; min: number; max: number; step: number; def: number }> = [
+  type LabRow = { key: LabKey; name: string; icon: string; hint: string; min: number; max: number; step: number; def: number; only?: 'new' | 'cover' };
+  const LAB_ROWS: LabRow[] = [
     { key: 'style_weight', name: 'Kekuatan Style', icon: 'palette', hint: 'Tinggi = patuh ke style yang kamu tulis.', min: 0, max: 100, step: 1, def: 65 },
     { key: 'weirdness_constraint', name: 'Keanehan / Eksperimen', icon: 'flask', hint: 'Tinggi = hasil lebih nyeleneh & tak terduga.', min: 0, max: 100, step: 1, def: 50 },
-    { key: 'duration', name: 'Durasi Target', icon: 'clock', hint: '10 dtk – 6 menit. Auto = AI yang menentukan.', min: 10, max: 360, step: 5, def: 180 },
+    { key: 'audio_weight', name: 'Kemiripan Audio Asli', icon: 'disc', hint: 'Tinggi = melodi & aransemen makin dekat ke audio sumber.', min: 0, max: 100, step: 1, def: 65, only: 'cover' },
+    { key: 'duration', name: 'Durasi Target', icon: 'clock', hint: '10 dtk – 6 menit. Auto = AI yang menentukan.', min: 10, max: 360, step: 5, def: 180, only: 'new' },
   ];
+  const labRows = $derived(LAB_ROWS.filter((r) => !r.only || r.only === f.mode));
 
-  function labRaw(row: (typeof LAB_ROWS)[number]): number {
+  const LANG = {
+    id: { label: 'Indo', flag: 'linear-gradient(#e11d2e 50%,#ffffff 50%)', title: 'Bahasa lirik: Indonesia (klik untuk ganti)' },
+    en: { label: 'English', flag: 'linear-gradient(135deg,#1d4ed8 50%,#e11d2e 50%)', title: 'Bahasa lirik: Inggris (klik untuk ganti)' },
+    auto: { label: 'Auto', flag: 'conic-gradient(#38bdf8,#52d19a,#f6c445,#38bdf8)', title: 'Bahasa lirik: deteksi otomatis (klik untuk ganti)' },
+  } as const;
+  const lang = $derived(LANG[f.lyricsLang] ?? LANG.id);
+
+  function labRaw(row: LabRow): number {
     const v = f.lab[row.key];
     if (v == null) return row.def;
     return row.key === 'duration' ? v : Math.round(v * 100);
   }
-  function labText(row: (typeof LAB_ROWS)[number]): string {
+  function labText(row: LabRow): string {
     const v = f.lab[row.key];
     if (v == null) return 'Auto';
     return row.key === 'duration' ? fmtTime(v) : v.toFixed(2);
   }
-  function setLabFromRange(row: (typeof LAB_ROWS)[number], raw: number) {
+  function setLabFromRange(row: LabRow, raw: number) {
     kie.setLab(row.key, row.key === 'duration' ? raw : Math.round(raw) / 100);
   }
 
@@ -121,6 +136,36 @@
     }
   }
 
+  function pickFile(e: Event) {
+    const el = e.currentTarget as HTMLInputElement;
+    const file = el.files?.[0];
+    el.value = '';
+    if (file) void kie.setCoverFile(file);
+  }
+
+  function onDrop(e: DragEvent) {
+    e.preventDefault();
+    dragOver = false;
+    const file = e.dataTransfer?.files?.[0];
+    if (file) void kie.setCoverFile(file);
+  }
+
+  let fileEl = $state<HTMLInputElement | null>(null);
+
+  function resetAdvanced(e: Event) {
+    e.preventDefault();
+    e.stopPropagation();
+    kie.form.variety = 2;
+    kie.form.lab = emptyLab();
+    kie.form.persona = '';
+    kie.form.negative = '';
+    kie.toast('Pengaturan lanjutan dikembalikan ke otomatis');
+  }
+
+  function toggleGender(g: 'm' | 'f') {
+    kie.form.gender = f.gender === g ? '' : g;
+  }
+
   function onKeydown(e: KeyboardEvent) {
     if (e.ctrlKey && e.key === 'Enter') {
       e.preventDefault();
@@ -154,6 +199,15 @@
   </div>
 
   <div class="pane-scroll">
+    <!-- Mode -->
+    <div class="field mode-field">
+      <span class="field-cap">Mode</span>
+      <div class="segmented" role="group" aria-label="Mode">
+        <button class:selected={!cover} onclick={() => kie.setMode('new')}>Buat Baru</button>
+        <button class:selected={cover} onclick={() => kie.setMode('cover')}><KieIcon name="upload" size="sm" />Unggah Cover</button>
+      </div>
+    </div>
+
     <!-- Dasar -->
     <div class="group">
       <div class="row2">
@@ -181,16 +235,87 @@
       {#if vocal}
         <div class="field">
           <label for="ks-gender"><KieIcon name="user" size="xs" />Gender Vokal</label>
-          <div class="segmented compact" id="ks-gender">
-            <button class:selected={f.gender === 'm'} onclick={() => (kie.form.gender = 'm')}>Pria</button>
-            <button class:selected={f.gender === 'f'} onclick={() => (kie.form.gender = 'f')}>Wanita</button>
+          <div class="gender-row">
+            <div class="segmented compact" id="ks-gender">
+              <button class:selected={f.gender === 'm'} onclick={() => toggleGender('m')}><KieIcon name="user" size="xs" />Pria</button>
+              <button class:selected={f.gender === 'f'} onclick={() => toggleGender('f')}><KieIcon name="user" size="xs" />Wanita</button>
+            </div>
+            <span class="gender-note">{f.gender ? 'Klik lagi untuk memakai default API' : 'Gunakan default API'}</span>
           </div>
+        </div>
+      {/if}
+
+      {#if cover}
+        <div class="field cover-field">
+          <div class="cover-head">
+            <span class="cover-label"><KieIcon name="upload" size="xs" />Audio sumber <small>(Upload Cover)</small></span>
+            {#if kie.coverFile}
+              <button class="small-btn danger" onclick={() => kie.clearCover()} disabled={coverBusy}>
+                <KieIcon name="trash" size="xs" /><span>Hapus</span>
+              </button>
+            {/if}
+          </div>
+
+          <input bind:this={fileEl} type="file" class="hidden" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac" onchange={pickFile} />
+
+          {#if !kie.coverFile}
+            <div
+              class="cover-drop"
+              class:over={dragOver}
+              class:busy={kie.coverBusy === 'probe'}
+              role="button"
+              tabindex="0"
+              onclick={() => fileEl?.click()}
+              onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), fileEl?.click())}
+              ondragover={(e) => { e.preventDefault(); dragOver = true; }}
+              ondragleave={() => (dragOver = false)}
+              ondrop={onDrop}
+            >
+              {#if kie.coverBusy === 'probe'}
+                <span class="spinner"></span><b>Membaca audio…</b>
+              {:else}
+                <KieIcon name="upload" size="lg" />
+                <b>Tarik file audio ke sini atau klik untuk memilih</b>
+                <small>MP3, WAV, M4A, OGG, FLAC · maksimal {fmtTime(COVER_LIMIT_SEC)} (lebih panjang bisa dipotong otomatis)</small>
+              {/if}
+            </div>
+          {:else}
+            <div class="cover-limit" class:bad={kie.coverTooLong}>
+              Maksimal durasi audio referensi: 4 menit.
+              {#if kie.coverTooLong}
+                Durasi file: {fmtTime(kie.coverDuration)}. Potong ke {fmtTime(COVER_CUT_SEC)} dulu (di perangkat Anda).
+              {:else}
+                Durasi file: {fmtTime(kie.coverDuration)}{kie.coverTrimmed ? ' (sudah dipotong)' : ''} — sesuai batas.
+              {/if}
+            </div>
+            <div class="cover-card">
+              <div class="cover-top">
+                <span class="cover-ic"><KieIcon name="note" size="sm" /></span>
+                <div class="cover-meta">
+                  <b>Pratinjau audio</b>
+                  <small title={kie.coverName}>{kie.coverName}</small>
+                </div>
+              </div>
+              {#if kie.coverTooLong}
+                <button class="cut-btn" onclick={() => kie.trimCover()} disabled={coverBusy}>
+                  {#if kie.coverBusy === 'trim'}<span class="spinner"></span>Memotong…{:else}Potong ke {fmtTime(COVER_CUT_SEC)} (buang bagian belakang){/if}
+                </button>
+              {/if}
+              <!-- svelte-ignore a11y_media_has_caption -->
+              <audio class="cover-audio" controls preload="metadata" src={kie.coverPreview} onplay={() => kie.pauseForPreview()}></audio>
+              {#if kie.coverTooLong}
+                <div class="hint">Durasi melebihi batas — gunakan tombol potong di atas.</div>
+              {:else}
+                <div class="hint">Audio ini yang akan dikirim ke Kie. Melodi & struktur lagu diikuti, suara & aransemen diubah sesuai style.</div>
+              {/if}
+            </div>
+          {/if}
         </div>
       {/if}
 
       <div class="field">
         <label for="ks-title"><KieIcon name="type" size="xs" />Judul</label>
-        <input id="ks-title" type="text" maxlength="72" spellcheck="false" placeholder="Contoh: Meet Me Where the River Turns" bind:value={kie.form.title} />
+        <input id="ks-title" type="text" maxlength="72" spellcheck="false" placeholder={cover ? 'Judul cover' : 'Contoh: Meet Me Where the River Turns'} bind:value={kie.form.title} />
       </div>
     </div>
 
@@ -208,6 +333,19 @@
             <button class="small-btn" onclick={() => copy(f.lyrics, 'lyrics')}>
               <KieIcon name="copy" size="xs" /><span>{copiedLyrics ? 'Tersalin' : 'Salin'}</span>
             </button>
+            {#if cover}
+              <button class="small-btn" title={lang.title} onclick={() => kie.cycleLyricsLang()} disabled={kie.coverBusy === 'lyrics'}>
+                <i class="flag" style={`background:${lang.flag}`}></i><span>{lang.label}</span>
+              </button>
+              <button
+                class="small-btn gold"
+                title="Transkripsi lirik dari audio sumber (Whisper / Groq)"
+                onclick={() => kie.autoLyrics()}
+                disabled={!kie.coverFile || coverBusy || kie.coverTooLong}
+              >
+                {#if kie.coverBusy === 'lyrics'}<span class="spinner"></span>{:else}<KieIcon name="lyrics" size="xs" />{/if}<span>Auto Lyric</span>
+              </button>
+            {/if}
             <button class="small-btn danger" onclick={() => (kie.form.lyrics = '')}>
               <KieIcon name="trash" size="xs" /><span>Hapus</span>
             </button>
@@ -222,10 +360,11 @@
           class="lyrics"
           maxlength={LYRICS_MAX}
           spellcheck="false"
-          placeholder={'[Verse 1]\n\nTulis lirik di sini...'}
+          placeholder={cover ? 'Tulis lirik di sini...' : '[Verse 1]\n\nTulis lirik di sini...'}
           bind:this={lyricsEl}
           bind:value={kie.form.lyrics}
         ></textarea>
+        {#if kie.coverBusy === 'lyrics'}<div class="hint">{kie.lyricsStatus || 'Memproses…'}</div>{/if}
       </div>
     {/if}
 
@@ -240,12 +379,16 @@
           <button class="small-btn" onclick={() => copy(f.style, 'style')}>
             <KieIcon name="copy" size="xs" /><span>{copiedStyle ? 'Tersalin' : 'Salin'}</span>
           </button>
+          <button class="small-btn" title="Rapikan style: hapus duplikat & rujukan artis, terjemahkan istilah umum ke tag Inggris" onclick={() => kie.polishStyleText()}>
+            <KieIcon name="spark" size="xs" /><span>Perhalus Gaya</span>
+          </button>
           <button class="small-btn danger" onclick={() => (kie.form.style = '')}>
             <KieIcon name="trash" size="xs" /><span>Hapus</span>
           </button>
         </div>
       </div>
 
+      {#if !cover}
       <div class="preset-head">
         <span>Style viral &amp; populer <small>— klik untuk meramu, bisa campur</small></span>
         <button class="small-btn gold" type="button" onclick={rollStyle}>
@@ -269,16 +412,24 @@
           <button type="button" class="chip boost" class:on={f.style.includes(b[1])} onclick={() => toggleStyle(b[1])}>{b[0]}</button>
         {/each}
       </div>
+      {/if}
       <textarea
         id="ks-style"
         class="style"
         maxlength={STYLE_MAX}
         spellcheck="false"
-        placeholder="Emotional contemporary worship ballad, 70 BPM, warm male vocal, piano and strings..."
+        placeholder={cover
+          ? 'Contoh: lebih warm, live drum, clean vocal — jangan minta lagu/melodi baru'
+          : 'Emotional contemporary worship ballad, 70 BPM, warm male vocal, piano and strings...'}
         bind:value={kie.form.style}
       ></textarea>
-      <div class="hint">Genre, mood, tempo, dan instrumen. Hindari nama artis/band — API sering menolaknya.</div>
+      <div class="hint">
+        {cover
+          ? 'Jangan cantumkan nama artis/band — API sering gagal jika ada referensi artis. Fokus ke genre, mood, tempo, dan instrumen.'
+          : 'Genre, mood, tempo, dan instrumen. Hindari nama artis/band — API sering menolaknya.'}
+      </div>
 
+      {#if !cover}
       <div class="field" style="margin-top:14px">
         <label for="ks-neg">
           <KieIcon name="ban" size="xs" />Negative Tags <span class="optional">opsional</span>
@@ -286,17 +437,30 @@
         </label>
         <input id="ks-neg" type="text" spellcheck="false" placeholder="heavy metal, distorted vocals" bind:value={kie.form.negative} />
       </div>
+      {/if}
     </div>
 
     <!-- Studio Lab -->
     <details class="group lab">
       <summary>
-        <span class="sec-ic"><KieIcon name="flask" size="sm" /></span>
-        <span class="sec-title"><b>Studio Lab</b><small>Parameter unik biar lagumu beda dari yang lain</small></span>
-        <KieIcon name="chev" size="sm" class="chev" />
+        {#if cover}
+          <KieIcon name="chev" size="xs" class="chev-l" />
+          <span class="sec-title"><b>Lanjutan</b></span>
+          <button type="button" class="lab-reset" title="Kembalikan semua ke otomatis" onclick={resetAdvanced}><KieIcon name="reset" size="xs" /></button>
+        {:else}
+          <span class="sec-ic"><KieIcon name="flask" size="sm" /></span>
+          <span class="sec-title"><b>Studio Lab</b><small>Parameter unik biar lagumu beda dari yang lain</small></span>
+          <KieIcon name="chev" size="sm" class="chev" />
+        {/if}
       </summary>
 
       <div class="lab-note">Geser slider untuk mengatur manual. Tombol <b>Auto</b>/<b>Reset</b> mengembalikan ke otomatis.</div>
+      {#if cover}
+        <div class="field lab-neg">
+          <label for="ks-neg-c"><KieIcon name="ban" size="xs" />Negative Tags <span class="optional">opsional</span></label>
+          <input id="ks-neg-c" type="text" spellcheck="false" placeholder="heavy metal, distorted vocals" bind:value={kie.form.negative} />
+        </div>
+      {/if}
       <div class="lab-grid">
         <div class="lab-row">
           <div class="lab-top">
@@ -307,7 +471,7 @@
           <div class="hint">Seberapa berani AI menjelajah gaya. 0 = persis style, 4 = liar.</div>
         </div>
 
-        {#each LAB_ROWS as row (row.key)}
+        {#each labRows as row (row.key)}
           {@const auto = f.lab[row.key] == null}
           <div class="lab-row" class:is-auto={auto}>
             <div class="lab-top">
@@ -367,9 +531,9 @@
   </div>
 
   <div class="composer-foot">
-    <button class="generate-btn" onclick={onGenerate} disabled={sending}>
-      <KieIcon name="spark" />
-      <span>{sending ? 'MENGIRIM…' : 'BUAT 2 LAGU'}</span>
+    <button class="generate-btn" onclick={onGenerate} disabled={sending || coverBusy}>
+      <KieIcon name={cover ? 'disc' : 'spark'} />
+      <span>{sending ? 'MENGIRIM…' : cover ? 'BUAT COVER' : 'BUAT 2 LAGU'}</span>
       <small>{TASK_COST} kredit{nextKey ? ` · API #${kie.keyNo(nextKey.id)}` : ''}</small>
     </button>
     <button class="clear-btn" onclick={() => kie.resetForm()}><KieIcon name="reset" size="sm" />Bersihkan</button>
