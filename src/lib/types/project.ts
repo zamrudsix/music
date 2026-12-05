@@ -34,10 +34,6 @@ export interface BackgroundItem {
   trimEnd?: number;
   crop?: CropRect;
   motionEffect?: BackgroundMotionEffect;
-  /** Balik horizontal khusus item ini (digabung/XOR dengan flip global). */
-  flipH?: boolean;
-  /** Balik vertikal khusus item ini (digabung/XOR dengan flip global). */
-  flipV?: boolean;
 }
 
 export interface BackgroundConfig {
@@ -51,16 +47,14 @@ export interface BackgroundConfig {
   beatSensitivity: number;
   motionEffect?: BackgroundMotionEffect;
   motionIntensity?: number;
-  /** Mirror (balik kiri-kanan) seluruh backdrop. */
-  flipH?: boolean;
-  /** Balik atas-bawah seluruh backdrop. */
-  flipV?: boolean;
-  /** Geser backdrop, pecahan lebar kanvas (-1..1). 0 = tengah. */
+  /** Mirror kiri-kanan / balik atas-bawah (berlaku seketika, juga saat export). */
+  flipX?: boolean;
+  flipY?: boolean;
+  /** Geser backdrop, pecahan ukuran kanvas (-1..1). */
   offsetX?: number;
-  /** Geser backdrop, pecahan tinggi kanvas (-1..1). 0 = tengah. */
   offsetY?: number;
-  /** Zoom tambahan buatan pengguna (1 = normal) agar geseran tidak menampakkan tepi kosong. */
-  userZoom?: number;
+  /** Zoom tambahan 0.5–4 (default 1) supaya tepi tidak kosong saat digeser. */
+  zoom?: number;
 }
 
 export type ParticlePreset = 
@@ -211,26 +205,26 @@ export type ParticlePreset =
   | 'DNA Helix'
   | 'Dot Grid Shockwave'
   | 'Kaleido Shards'
-  | 'Lissajous Fairies'
-  | 'Golden Spiral Bloom'
-  | 'Pendulum Swing Row'
-  | 'Billiard Bounce'
-  | 'Firework Shells'
-  | 'Confetti Cannon'
-  | 'Moth to Flame'
-  | 'Wave Surfers'
-  | 'Infinity Beads'
-  | 'Lane Traffic'
+  | 'Confetti Pop'
+  | 'Butterflies'
+  | 'Bouncing Balls'
+  | 'Paper Planes'
+  | 'Koi Swarm'
+  | 'Neon Snakes'
+  | 'Window Drops'
+  | 'Hanging Pendulums'
+  | 'Bat Flock'
+  | 'Musical Notes'
+  | 'Feather Fall'
+  | 'Paint Splatter'
   | 'Radar Blips'
-  | 'Bouncy Balls'
-  | 'Twinkle Glints'
-  | 'Flea Hop'
-  | 'Lightning Zigzag'
-  | 'Spirograph Dots'
-  | 'Cycloid Rollers'
-  | 'Hourglass Sand'
-  | 'Campfire Embers'
-  | 'Binary Stars';
+  | 'Coin Rain'
+  | 'Static Arcs'
+  | 'Fireworks Show'
+  | 'Cloud Puffs'
+  | 'Whirlpool Drain'
+  | 'Wind Streaks'
+  | 'Diamond Glints';
 
 export interface ParticleConfig {
   enabled: boolean;
@@ -511,26 +505,26 @@ export type SpectrumStyle =
   | 'Domino Wave'
   | 'Arc Reactor HUD'
   | 'Silk Flag'
-  | 'City Skyline Windows'
-  | 'Vinyl Groove Record'
-  | 'Tesla Coil Arcs'
-  | 'Newton Cradle'
-  | 'Sunset Ocean Waves'
-  | 'Candle Flame Row'
-  | 'Rocket Launch'
-  | 'Double Helix Ladder'
-  | 'Analog VU Meters'
-  | 'Honeycomb Pulse'
-  | 'Ferris Wheel Lights'
-  | 'Clockwork Gears'
-  | 'Magnetic Field Lines'
-  | 'Lighthouse Beam'
-  | 'Subwoofer Cone'
-  | 'Iris Eye'
-  | 'Spider Web Tremor'
+  | 'Wind Chimes'
+  | 'City Skyline'
+  | 'Piano Keys'
+  | 'Vinyl Groove'
+  | 'Music Box Cylinder'
+  | 'Peacock Fan'
+  | 'Liquid Drip'
+  | 'Slinky Spring'
+  | 'Ocean Swell'
+  | 'Suspension Bridge'
+  | 'Accordion Fold'
+  | 'Staff Notes'
+  | 'Rain Cloud'
   | 'Stage Spotlights'
-  | 'Mixing Console Faders'
-  | 'Kaleidoscope Mandala';
+  | 'Candle Flames'
+  | 'Gear Train'
+  | 'Iris Eye'
+  | 'Bird Formation'
+  | 'Hourglass Sand'
+  | 'Zen Garden';
 
 export interface SpectrumConfig {
   id?: string;

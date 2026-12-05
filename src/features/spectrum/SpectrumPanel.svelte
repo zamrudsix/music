@@ -5,6 +5,7 @@
   import { isSpectrum3DStyle } from './spectrum3d';
   import { isGenreSpectrumStyle } from './genreSpectrum';
   import { isUniqueSpectrumStyle } from './uniqueSpectrum';
+  import { isExtraSpectrumStyle } from './uniqueSpectrum2';
   import { isSpectrum2DStyle } from './spectrum2d';
   import type { SpectrumConfig } from '../../lib/types/project';
 
@@ -173,7 +174,7 @@
           Gerakan mengikuti waktu lagu &amp; beat (diam saat pause, sinkron saat export). Atur Tinggi / Radius / Scale untuk ukuran.
         </p>
       {/if}
-      {#if isUniqueSpectrumStyle(activeSpectrum.style)}
+      {#if isUniqueSpectrumStyle(activeSpectrum.style) || isExtraSpectrumStyle(activeSpectrum.style)}
         <p class="mt-1.5 text-[10px] leading-snug text-fuchsia-300/80">
           Style unik: tiap style punya ide gambar sendiri. Warna mengikuti Color &amp; Secondary Color; ukuran lewat Tinggi / Radius / Scale. Gerakan mengikuti waktu lagu (diam saat pause, sinkron saat export).
         </p>

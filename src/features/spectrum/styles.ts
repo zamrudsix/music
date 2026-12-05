@@ -1,5 +1,6 @@
 import { SPECTRUM_2D_STYLES } from './spectrum2d';
 import { UNIQUE_SPECTRUM_STYLES } from './uniqueSpectrum';
+import { EXTRA_SPECTRUM_STYLES } from './uniqueSpectrum2';
 import { EDM_SPECTRUM_STYLES, REGGAE_SPECTRUM_STYLES, JAZZ_SPECTRUM_STYLES } from './genreSpectrum';
 
 export const SPECTRUM_STYLE_CATEGORIES = [
@@ -8,6 +9,7 @@ export const SPECTRUM_STYLE_CATEGORIES = [
   { category: '🌴 Reggae (Rasta, Sun, Dub)', styles: [...REGGAE_SPECTRUM_STYLES] },
   { category: '🎷 Jazz (Brass, Piano, Lounge)', styles: [...JAZZ_SPECTRUM_STYLES] },
   { category: '🌀 Unik — Satu Ide per Style', styles: [...UNIQUE_SPECTRUM_STYLES] },
+  { category: '🌀 Unik 2 — Benda & Pemandangan', styles: [...EXTRA_SPECTRUM_STYLES] },
   {
     category: '3D Viral 2026 (Sinkron Lagu)',
     styles: [

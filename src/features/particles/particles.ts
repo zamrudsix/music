@@ -1,6 +1,9 @@
 import type { ParticleConfig } from '../../lib/types/project';
 import { GenreParticleEngine, isGenreParticlePreset } from './genreParticles';
 import { UniqueParticleEngine, isUniqueParticlePreset } from './uniqueParticles';
+import { ensureExtraParticles } from './uniqueParticles2';
+
+ensureExtraParticles();
 
 export interface Particle {
   x: number;

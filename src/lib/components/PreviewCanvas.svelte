@@ -2,7 +2,7 @@
   import { onMount, onDestroy } from 'svelte';
   import { projectStore } from '../stores/project.svelte';
   import { audioEngine } from '../audio/player';
-  import { backgroundManager, backdropEditor } from '../../features/backdrop';
+  import { backgroundManager, backdropEdit } from '../../features/backdrop';
   import { imageOverlayManager, videoOverlayManager } from '../../features/overlays';
   import { textOverlayManager } from '../../features/texts';
   import { tracklistOverlayRenderer } from '../../features/tracklist';
@@ -14,6 +14,30 @@
   import { isDesktop } from '../utils/platform';
 
   let canvasRef: HTMLCanvasElement;
+  let dragStart: { x: number; y: number; ox: number; oy: number; w: number; h: number } | null = null;
+
+  function onDragStart(e: PointerEvent) {
+    if (!backdropEdit.active) return;
+    const el = e.currentTarget as HTMLElement;
+    const r = el.getBoundingClientRect();
+    const bg = projectStore.project.background;
+    dragStart = { x: e.clientX, y: e.clientY, ox: bg.offsetX ?? 0, oy: bg.offsetY ?? 0, w: r.width || 1, h: r.height || 1 };
+    el.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  }
+  function onDragMove(e: PointerEvent) {
+    if (!dragStart) return;
+    const bg = projectStore.project.background;
+    // offset = pecahan ukuran kanvas, jadi cukup bagi dengan ukuran preview di layar
+    bg.offsetX = Math.max(-1, Math.min(1, dragStart.ox + (e.clientX - dragStart.x) / dragStart.w));
+    bg.offsetY = Math.max(-1, Math.min(1, dragStart.oy + (e.clientY - dragStart.y) / dragStart.h));
+  }
+  function onDragEnd(e: PointerEvent) {
+    if (!dragStart) return;
+    dragStart = null;
+    try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch {}
+    projectStore.saveToDB();
+  }
   let animId: number;
   let isBeatHit = $state(false);
 
@@ -22,31 +46,6 @@
   const lyrics = new LyricRenderer();
 
   const fallbackFreq = new Uint8Array(128);
-
-  // Drag backdrop langsung di preview (aktif saat "Mode Geser" dinyalakan di panel Backdrop)
-  let dragStart: { x: number; y: number; ox: number; oy: number; w: number; h: number } | null = null;
-
-  function onDragDown(e: PointerEvent) {
-    const el = e.currentTarget as HTMLElement;
-    const r = el.getBoundingClientRect();
-    const bg = projectStore.project.background;
-    dragStart = { x: e.clientX, y: e.clientY, ox: bg.offsetX ?? 0, oy: bg.offsetY ?? 0, w: r.width, h: r.height };
-    el.setPointerCapture(e.pointerId);
-  }
-
-  function onDragMove(e: PointerEvent) {
-    if (!dragStart) return;
-    const bg = projectStore.project.background;
-    bg.offsetX = Math.max(-1, Math.min(1, dragStart.ox + (e.clientX - dragStart.x) / dragStart.w));
-    bg.offsetY = Math.max(-1, Math.min(1, dragStart.oy + (e.clientY - dragStart.y) / dragStart.h));
-  }
-
-  function onDragUp(e: PointerEvent) {
-    if (!dragStart) return;
-    dragStart = null;
-    (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
-    projectStore.saveToDB();
-  }
 
   async function togglePlay() {
     if (projectStore.isPlaying) {
@@ -350,29 +349,19 @@
         height={projectStore.project.exportSettings.height}
       ></canvas>
 
-      {#if backdropEditor.dragMode}
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div
-          class="absolute inset-0 z-20 cursor-move border-2 border-dashed border-amber-400/70 touch-none"
-          onpointerdown={onDragDown}
-          onpointermove={onDragMove}
-          onpointerup={onDragUp}
-          onpointercancel={onDragUp}
-          ondblclick={() => { projectStore.project.background.offsetX = 0; projectStore.project.background.offsetY = 0; projectStore.saveToDB(); }}
-        >
-          <span class="absolute top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-amber-500 text-neutral-950 text-[10px] font-semibold pointer-events-none">
-            Seret untuk geser backdrop · klik 2x = tengah
-          </span>
-        </div>
-      {/if}
-
       <!-- Center Floating Play/Pause Button -->
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div 
-        onclick={togglePlay}
-        class="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+        onclick={() => { if (!backdropEdit.active) togglePlay(); }}
+        onpointerdown={onDragStart}
+        onpointermove={onDragMove}
+        onpointerup={onDragEnd}
+        onpointercancel={onDragEnd}
+        style={backdropEdit.active ? 'touch-action: none;' : ''}
+        class={`absolute inset-0 flex items-center justify-center transition-opacity ${backdropEdit.active ? 'cursor-move ring-2 ring-inset ring-amber-400/70' : 'bg-black/20 opacity-0 group-hover:opacity-100 cursor-pointer'}`}
       >
+        {#if !backdropEdit.active}
         <div class="w-16 h-16 rounded-full bg-cyan-500/90 hover:bg-cyan-400 text-neutral-950 flex items-center justify-center shadow-2xl shadow-cyan-500/40 transform group-hover:scale-105 transition-all">
           {#if projectStore.isPlaying}
             <Pause class="w-8 h-8 fill-current" />
@@ -380,6 +369,9 @@
             <Play class="w-8 h-8 fill-current ml-1" />
           {/if}
         </div>
+        {:else}
+          <span class="px-2.5 py-1 rounded-full bg-amber-500/90 text-neutral-950 text-[11px] font-semibold pointer-events-none select-none">Tarik untuk menggeser backdrop</span>
+        {/if}
       </div>
     </div>
   </div>

@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import { projectStore } from '../../lib/stores/project.svelte';
   import { db } from '../../lib/db/database';
-  import { backgroundManager, backdropEditor } from './background.svelte';
+  import { backgroundManager } from './background.svelte';
   import BackdropCropModal from './BackdropCropModal.svelte';
+  import { backdropEdit } from './backdropEdit.svelte';
   import type { BackgroundItem, BackgroundMotionEffect, TransitionType } from '../../lib/types/project';
   import { 
     Plus, 
@@ -31,6 +33,22 @@
   let syncSuccessCount = $state<number | null>(null);
 
   let lightweightFolderMode = $state(true);
+  onDestroy(() => { backdropEdit.active = false; });
+
+  const bg = $derived(projectStore.project.background);
+  const viewChanged = $derived(
+    !!(bg.flipX || bg.flipY || bg.offsetX || bg.offsetY || (bg.zoom && Math.abs(bg.zoom - 1) > 0.001))
+  );
+
+  function toggleFlip(axis: 'flipX' | 'flipY') {
+    projectStore.project.background[axis] = !projectStore.project.background[axis];
+    projectStore.saveToDB();
+  }
+  function resetView() {
+    const b = projectStore.project.background;
+    b.flipX = false; b.flipY = false; b.offsetX = 0; b.offsetY = 0; b.zoom = 1;
+    projectStore.saveToDB();
+  }
 
 
   // Auto-split a 2x2 grid image into 4 separate backdrop items
@@ -332,37 +350,6 @@
     }
   }
 
-  const bg = $derived(projectStore.project.background);
-
-  function toggleFlip(axis: 'flipH' | 'flipV') {
-    projectStore.project.background[axis] = !projectStore.project.background[axis];
-    projectStore.saveToDB();
-  }
-
-  function toggleItemFlip(item: BackgroundItem, axis: 'flipH' | 'flipV') {
-    item[axis] = !item[axis];
-    projectStore.saveToDB();
-  }
-
-  function resetAdjust() {
-    const b = projectStore.project.background;
-    b.flipH = false;
-    b.flipV = false;
-    b.offsetX = 0;
-    b.offsetY = 0;
-    b.userZoom = 1.0;
-    for (const it of b.items) { it.flipH = false; it.flipV = false; }
-    projectStore.saveToDB();
-  }
-
-  const isAdjusted = $derived(
-    !!bg.flipH || !!bg.flipV || !!bg.offsetX || !!bg.offsetY || (bg.userZoom ?? 1) !== 1 ||
-    bg.items.some((it) => it.flipH || it.flipV)
-  );
-
-  // Matikan mode geser saat panel ditutup agar klik di preview kembali menjadi Play/Pause
-  $effect(() => () => { backdropEditor.dragMode = false; });
-
   const diskLinkedCount = $derived(
     projectStore.project.background.items.filter((item) => !!item.filePath).length
   );
@@ -538,22 +525,6 @@
               </button>
             {/if}
 
-            <button
-              type="button"
-              onclick={() => toggleItemFlip(item, 'flipH')}
-              class={`p-1 rounded cursor-pointer transition-colors ${item.flipH ? 'text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20' : 'text-neutral-500 hover:text-neutral-200 hover:bg-neutral-800'}`}
-              title="Mirror gambar ini (kiri-kanan)"
-            >
-              <FlipHorizontal2 class="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onclick={() => toggleItemFlip(item, 'flipV')}
-              class={`p-1 rounded cursor-pointer transition-colors ${item.flipV ? 'text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20' : 'text-neutral-500 hover:text-neutral-200 hover:bg-neutral-800'}`}
-              title="Balik gambar ini (atas-bawah)"
-            >
-              <FlipVertical2 class="w-3.5 h-3.5" />
-            </button>
             <button 
               type="button"
               onclick={() => { croppingItem = item; }}
@@ -598,81 +569,60 @@
   <div class="p-3.5 bg-neutral-950/70 rounded-xl border border-neutral-800/80 space-y-3">
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-1.5 font-medium text-neutral-200 text-xs">
-        <FlipHorizontal2 class="w-3.5 h-3.5 text-cyan-400" />
+        <Move class="w-3.5 h-3.5 text-cyan-400" />
         Mirror, Balik &amp; Geser Backdrop
       </div>
-      {#if isAdjusted}
-        <button
-          type="button"
-          onclick={resetAdjust}
-          class="px-1.5 py-0.5 rounded text-[10px] text-neutral-400 hover:text-rose-300 hover:bg-neutral-900 flex items-center gap-1 cursor-pointer"
-          title="Kembalikan semua ke normal"
-        >
+      {#if viewChanged}
+        <button type="button" onclick={resetView}
+          class="text-[10px] px-1.5 py-0.5 rounded bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-cyan-300 hover:border-cyan-500/40 flex items-center gap-1 cursor-pointer"
+          title="Kembalikan ke posisi awal">
           <RotateCcw class="w-3 h-3" /> Reset
         </button>
       {/if}
     </div>
 
     <div class="grid grid-cols-2 gap-1.5">
-      <button
-        type="button"
-        onclick={() => toggleFlip('flipH')}
-        class={`py-1.5 rounded-lg border text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${bg.flipH ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-300' : 'bg-neutral-900 border-neutral-800 text-neutral-300 hover:border-neutral-700'}`}
-      >
-        <FlipHorizontal2 class="w-3.5 h-3.5" /> Mirror (Kiri-Kanan)
+      <button type="button" onclick={() => toggleFlip('flipX')}
+        class={`py-1.5 rounded-lg border text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${bg.flipX ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-300' : 'bg-neutral-900 border-neutral-800 text-neutral-300 hover:border-neutral-700'}`}>
+        <FlipHorizontal2 class="w-3.5 h-3.5" /> Mirror Kiri-Kanan
       </button>
-      <button
-        type="button"
-        onclick={() => toggleFlip('flipV')}
-        class={`py-1.5 rounded-lg border text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${bg.flipV ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-300' : 'bg-neutral-900 border-neutral-800 text-neutral-300 hover:border-neutral-700'}`}
-      >
-        <FlipVertical2 class="w-3.5 h-3.5" /> Balik (Atas-Bawah)
+      <button type="button" onclick={() => toggleFlip('flipY')}
+        class={`py-1.5 rounded-lg border text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${bg.flipY ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-300' : 'bg-neutral-900 border-neutral-800 text-neutral-300 hover:border-neutral-700'}`}>
+        <FlipVertical2 class="w-3.5 h-3.5" /> Balik Atas-Bawah
       </button>
     </div>
-    <div class="text-[9px] text-neutral-500 -mt-1">Berlaku seketika ke semua backdrop. Tombol kecil di tiap item (daftar di atas) membalik satu gambar saja.</div>
 
-    <button
-      type="button"
-      onclick={() => { backdropEditor.dragMode = !backdropEditor.dragMode; }}
-      class={`w-full py-1.5 rounded-lg border text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${backdropEditor.dragMode ? 'bg-amber-500/15 border-amber-500/60 text-amber-300' : 'bg-neutral-900 border-neutral-800 text-neutral-300 hover:border-neutral-700'}`}
-    >
+    <button type="button" onclick={() => { backdropEdit.active = !backdropEdit.active; }}
+      class={`w-full py-1.5 rounded-lg border text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${backdropEdit.active ? 'bg-amber-500 border-amber-400 text-neutral-950' : 'bg-neutral-900 border-neutral-800 text-neutral-300 hover:border-amber-500/40 hover:text-amber-300'}`}>
       <Move class="w-3.5 h-3.5" />
-      {backdropEditor.dragMode ? 'Mode Geser Aktif — seret gambar di preview' : 'Geser Backdrop di Preview (Drag)'}
+      {backdropEdit.active ? 'Selesai Geser (klik lagi)' : 'Geser Backdrop di Preview (drag)'}
     </button>
+    {#if backdropEdit.active}
+      <div class="text-[10px] text-amber-300/80">Tarik gambar langsung di area preview. Naikkan Zoom bila tepi gambar terlihat kosong.</div>
+    {/if}
 
-    <div class="space-y-1">
-      <div class="flex justify-between text-neutral-400 text-[11px]">
-        <span>Geser Horizontal (X)</span>
-        <span>{Math.round((bg.offsetX ?? 0) * 100)}%</span>
+    <div class="space-y-2">
+      <div>
+        <div class="flex justify-between text-neutral-400 text-[11px]">
+          <span>Geser Horizontal</span><span>{Math.round((bg.offsetX ?? 0) * 100)}%</span>
+        </div>
+        <input type="range" min="-1" max="1" step="0.005" bind:value={projectStore.project.background.offsetX}
+          onchange={() => projectStore.saveToDB()} class="w-full accent-cyan-500 cursor-pointer" />
       </div>
-      <input type="range" min="-0.5" max="0.5" step="0.005"
-        bind:value={projectStore.project.background.offsetX}
-        onchange={() => projectStore.saveToDB()}
-        ondblclick={() => { projectStore.project.background.offsetX = 0; projectStore.saveToDB(); }}
-        class="w-full accent-cyan-500 cursor-pointer" />
-    </div>
-    <div class="space-y-1">
-      <div class="flex justify-between text-neutral-400 text-[11px]">
-        <span>Geser Vertikal (Y)</span>
-        <span>{Math.round((bg.offsetY ?? 0) * 100)}%</span>
+      <div>
+        <div class="flex justify-between text-neutral-400 text-[11px]">
+          <span>Geser Vertikal</span><span>{Math.round((bg.offsetY ?? 0) * 100)}%</span>
+        </div>
+        <input type="range" min="-1" max="1" step="0.005" bind:value={projectStore.project.background.offsetY}
+          onchange={() => projectStore.saveToDB()} class="w-full accent-cyan-500 cursor-pointer" />
       </div>
-      <input type="range" min="-0.5" max="0.5" step="0.005"
-        bind:value={projectStore.project.background.offsetY}
-        onchange={() => projectStore.saveToDB()}
-        ondblclick={() => { projectStore.project.background.offsetY = 0; projectStore.saveToDB(); }}
-        class="w-full accent-cyan-500 cursor-pointer" />
-    </div>
-    <div class="space-y-1">
-      <div class="flex justify-between text-neutral-400 text-[11px]">
-        <span>Zoom Backdrop</span>
-        <span>{Math.round((bg.userZoom ?? 1) * 100)}%</span>
+      <div>
+        <div class="flex justify-between text-neutral-400 text-[11px]">
+          <span>Zoom</span><span>{Math.round((bg.zoom ?? 1) * 100)}%</span>
+        </div>
+        <input type="range" min="0.5" max="3" step="0.01" bind:value={projectStore.project.background.zoom}
+          onchange={() => projectStore.saveToDB()} class="w-full accent-cyan-500 cursor-pointer" />
       </div>
-      <input type="range" min="0.5" max="3" step="0.01"
-        bind:value={projectStore.project.background.userZoom}
-        onchange={() => projectStore.saveToDB()}
-        ondblclick={() => { projectStore.project.background.userZoom = 1; projectStore.saveToDB(); }}
-        class="w-full accent-cyan-500 cursor-pointer" />
-      <div class="text-[9px] text-neutral-500">Tips: klik dua kali slider untuk kembali ke tengah. Zoom &gt; 100% agar geseran tidak menampakkan tepi kosong.</div>
     </div>
   </div>
 
