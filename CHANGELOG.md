@@ -1,4 +1,4 @@
-## [v4.3.74] - 2026-12-05 (Backdrop mirror/geser, +20 Spectrum, +20 Particles)
+## [v4.3.75] - 2026-12-05 (Backdrop mirror/geser, +20 Spectrum, +20 Particles)
 
 ### 🖼️ Backdrop — Mirror, Balik & Geser
 - Tombol **Mirror Kiri-Kanan** dan **Balik Atas-Bawah**: langsung berubah di preview, juga ikut saat export.
