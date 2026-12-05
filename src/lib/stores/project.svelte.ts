@@ -129,6 +129,11 @@ const DEFAULT_PROJECT: ProjectConfig = {
     beatSensitivity: 1.0,
     motionEffect: 'random',
     motionIntensity: 1.0,
+    flipH: false,
+    flipV: false,
+    offsetX: 0,
+    offsetY: 0,
+    userZoom: 1.0,
   },
   overlays: {
     particle: {

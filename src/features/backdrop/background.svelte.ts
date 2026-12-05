@@ -1,6 +1,9 @@
 import type { BackgroundConfig, BackgroundItem, ScaleMode } from '../../lib/types/project';
-import { computeImageMotion, computeTransition, type MotionTransform } from '../../lib/utils/motion';
+import { computeImageMotion, computeTransition, resolveBackdropAdjust, applyBackdropAdjust, type BackdropAdjust, type MotionTransform } from '../../lib/utils/motion';
 import { isDesktop } from '../../lib/utils/platform';
+
+/** State UI bersama: mode "geser backdrop" langsung di preview. */
+export const backdropEditor = $state({ dragMode: false });
 
 export class BackgroundManager {
   private imageCache = new Map<string, HTMLImageElement>();
@@ -265,7 +268,8 @@ export class BackgroundManager {
       bgScaleFactor,
       transitionState.activeAlpha,
       activeMotion,
-      transitionState.activeTransform
+      transitionState.activeTransform,
+      resolveBackdropAdjust(config, activeItem)
     );
 
     // Draw next item if transitioning
@@ -284,7 +288,8 @@ export class BackgroundManager {
         bgScaleFactor,
         transitionState.nextAlpha,
         nextMotion,
-        transitionState.nextTransform
+        transitionState.nextTransform,
+        resolveBackdropAdjust(config, nextItem)
       );
     }
 
@@ -312,7 +317,8 @@ export class BackgroundManager {
     scaleMultiplier: number,
     alpha: number,
     motion?: MotionTransform | null,
-    transitionTransform?: { translateX: number; translateY: number; scale: number }
+    transitionTransform?: { translateX: number; translateY: number; scale: number },
+    adjust?: BackdropAdjust
   ) {
     if (alpha <= 0.001) return;
 
@@ -377,6 +383,8 @@ export class BackgroundManager {
     const cx = canvasWidth / 2;
     const cy = canvasHeight / 2;
     ctx.translate(cx, cy);
+
+    if (adjust) applyBackdropAdjust(ctx, adjust, canvasWidth, canvasHeight);
 
     if (transitionTransform) {
       if (transitionTransform.translateX || transitionTransform.translateY) {

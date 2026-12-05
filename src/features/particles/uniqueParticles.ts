@@ -1,7 +1,7 @@
 import type { ParticleConfig } from '../../lib/types/project';
 
 /**
- * UniqueParticleEngine — 25 particle presets that each have their OWN motion law and OWN shape.
+ * UniqueParticleEngine — 45 particle presets that each have their OWN motion law and OWN shape.
  * No preset reuses another one's movement (a firefly never falls, snow never orbits, rain never spirals…).
  *
  * Every particle is a pure function of (clock, its index): no per-frame random numbers and no integrated
@@ -38,6 +38,26 @@ export const UNIQUE_PARTICLE_PRESETS = [
   'DNA Helix',
   'Dot Grid Shockwave',
   'Kaleido Shards',
+  'Lissajous Fairies',
+  'Golden Spiral Bloom',
+  'Pendulum Swing Row',
+  'Billiard Bounce',
+  'Firework Shells',
+  'Confetti Cannon',
+  'Moth to Flame',
+  'Wave Surfers',
+  'Infinity Beads',
+  'Lane Traffic',
+  'Radar Blips',
+  'Bouncy Balls',
+  'Twinkle Glints',
+  'Flea Hop',
+  'Lightning Zigzag',
+  'Spirograph Dots',
+  'Cycloid Rollers',
+  'Hourglass Sand',
+  'Campfire Embers',
+  'Binary Stars',
 ] as const;
 
 const SET = new Set<string>(UNIQUE_PARTICLE_PRESETS);
@@ -96,6 +116,26 @@ const PALETTES: Record<string, string[]> = {
   'DNA Helix': ['#00f5d4', '#f72585', '#7df9ff', '#ff7ac6'],
   'Dot Grid Shockwave': ['#4cc9f0', '#80ffdb', '#b8c0ff', '#72efdd'],
   'Kaleido Shards': ['#ff4d9d', '#ffc233', '#2dd4bf', '#7c5cff', '#ff6b35'],
+  'Lissajous Fairies': ['#ff9ff3', '#9b8cff', '#7df9ff', '#feffa8'],
+  'Golden Spiral Bloom': ['#ffd23f', '#ff9f1c', '#f4e285', '#c98a1b', '#ffe9a8'],
+  'Pendulum Swing Row': ['#00f5d4', '#4cc9f0', '#b5179e', '#f72585', '#fee440'],
+  'Billiard Bounce': ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93'],
+  'Firework Shells': ['#ff4d6d', '#ffd60a', '#4cc9f0', '#80ed99', '#c77dff'],
+  'Confetti Cannon': ['#ff5d8f', '#ffd93d', '#4cc9f0', '#80ed99', '#b388ff', '#ff9f43'],
+  'Moth to Flame': ['#e8d5a8', '#cdb98a', '#f1e6c8', '#b79f72'],
+  'Wave Surfers': ['#48cae4', '#00b4d8', '#90e0ef', '#0096c7'],
+  'Infinity Beads': ['#00f5d4', '#f72585', '#fee440'],
+  'Lane Traffic': ['#ff6b6b', '#4dabf7', '#ffd43b', '#69db7c', '#da77f2'],
+  'Radar Blips': ['#39ff6a', '#9dffb4', '#00d84a', '#c8ffd6'],
+  'Bouncy Balls': ['#ff6b6b', '#feca57', '#48dbfb', '#1dd1a1', '#ff9ff3'],
+  'Twinkle Glints': ['#ffffff', '#fff3c4', '#cfe8ff', '#ffd9f2'],
+  'Flea Hop': ['#c8f542', '#ff9f1c', '#7ee8fa', '#f15bb5'],
+  'Lightning Zigzag': ['#9fd3ff', '#c9b6ff', '#ffffff', '#7fffd4'],
+  'Spirograph Dots': ['#ff2bd6', '#00e5ff', '#fff200', '#7c4dff', '#00ff95', '#ff7a00'],
+  'Cycloid Rollers': ['#f9c74f', '#f8961e', '#90be6d', '#43aa8b', '#577590'],
+  'Hourglass Sand': ['#f2cc8f', '#e9b872', '#ffe3b0', '#d9a066'],
+  'Campfire Embers': ['#ffeb8c', '#ff7a1e', '#ff4d00', '#ffb347'],
+  'Binary Stars': ['#9bd1ff', '#ffd8a0', '#ffffff', '#ff9ec4'],
 };
 
 interface E {
@@ -702,6 +742,525 @@ const PRESETS: Record<string, Fn> = {
       ctx.stroke();
       ctx.restore();
     }
+  },
+
+  /* ═════════════════════ BATCH 2 — 20 more motion laws ═════════════════════ */
+
+  /* glowing sprites tracing their own Lissajous curve (parametric loops, no drift) */
+  'Lissajous Fairies': (ctx, e, i) => {
+    const a = hash(i), b = hash(i + 1), c = hash(i + 2), d = hash(i + 3);
+    const fx = 1 + Math.floor(a * 3);
+    const fy = 2 + Math.floor(b * 3);
+    const col = colOf(e, i);
+    for (let tr = 0; tr < 5; tr++) {
+      const tt = e.t * 0.32 - tr * 0.045;
+      const x = e.W / 2 + Math.sin(fx * tt + d * TAU) * e.W * (0.14 + 0.32 * c);
+      const y = e.H / 2 + Math.sin(fy * tt + a * TAU) * e.H * (0.14 + 0.3 * b);
+      dot(ctx, x, y, e.size * (0.7 - tr * 0.1) * (1 + e.drive * 0.5), col, (1 - tr * 0.2) * e.op * (tr === 0 ? 1 : 0.7));
+      if (tr === 0) dot(ctx, x, y, e.size * 2.2, col, 0.1 * e.op);
+    }
+  },
+
+  /* sunflower seeds: the golden angle (137.5°) spirals outward and the whole head slowly turns */
+  'Golden Spiral Bloom': (ctx, e, i) => {
+    const k = i + 1;
+    const m = Math.max(1, e.n);
+    const R = Math.min(e.W, e.H) * 0.46 * (1 + e.bass * 0.08);
+    const rr = Math.sqrt(k / m) * R;
+    const ang = k * 2.399963 + e.t * 0.18;
+    const x = e.W / 2 + Math.cos(ang) * rr;
+    const y = e.H / 2 + Math.sin(ang) * rr;
+    const s = e.size * (0.35 + (k / m) * 0.95) * (1 + e.drive * 0.4);
+    const breathe = 0.65 + 0.35 * Math.sin(e.t * 1.2 - (k / m) * 5);
+    dot(ctx, x, y, s, colOf(e, Math.floor((k / m) * 6)), (0.35 + 0.65 * breathe) * e.op);
+  },
+
+  /* a row of pendulums of slightly different length that drift in and out of phase (the pendulum wave) */
+  'Pendulum Swing Row': (ctx, e, i) => {
+    const lanes = 20;
+    const lane = i % lanes;
+    const row = Math.floor(i / lanes);
+    const px = ((lane + 0.5) / lanes) * e.W;
+    const py = e.H * (0.04 + 0.09 * (row % 3));
+    const len = e.H * (0.3 + 0.08 * (row % 4));
+    const w = (TAU * (20 + lane)) / 24;
+    const th = (0.55 + e.bass * 0.15) * Math.sin(w * e.t + row * 0.7);
+    const bx = px + Math.sin(th) * len;
+    const by = py + Math.cos(th) * len;
+    const col = colOf(e, lane);
+    ctx.strokeStyle = rgba(col, 0.22 * e.op);
+    ctx.lineWidth = Math.max(1, e.sf);
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+    glow(ctx, bx, by, e.size * (0.8 + e.drive * 0.4), col, e.op);
+  },
+
+  /* straight-line ricochets: each dot bounces off the four walls like a billiard ball */
+  'Billiard Bounce': (ctx, e, i) => {
+    const a = hash(i), b = hash(i + 1), c = hash(i + 2), d = hash(i + 3);
+    const tri = (v: number) => Math.abs(fract(v) * 2 - 1);
+    const m = e.size * 2;
+    const x = m + tri(a + e.t * (0.03 + 0.07 * c)) * (e.W - 2 * m);
+    const y = m + tri(b + e.t * (0.025 + 0.07 * d)) * (e.H - 2 * m);
+    const wall = Math.max(Math.abs(x - e.W / 2) / (e.W / 2), Math.abs(y - e.H / 2) / (e.H / 2));
+    const flash = wall > 0.95 ? (wall - 0.95) * 20 : 0;
+    const col = colOf(e, i);
+    dot(ctx, x, y, e.size * (0.9 + c * 0.6) * (1 + flash * 0.6), col, (0.8 + flash * 0.2) * e.op);
+    if (flash > 0.05) {
+      ctx.strokeStyle = rgba(col, flash * 0.6 * e.op);
+      ctx.lineWidth = Math.max(1, e.size * 0.2);
+      ctx.beginPath();
+      ctx.arc(x, y, e.size * (1.4 + (1 - flash) * 3), 0, TAU);
+      ctx.stroke();
+    }
+  },
+
+  /* a shell climbs, bursts into 20 sparks, which fall under gravity — then the next shell goes up */
+  'Firework Shells': (ctx, e, i) => {
+    const per = 16;
+    const burst = Math.floor(i / per);
+    const k = i % per;
+    const P = 3 + hash(burst + 5) * 1.6;
+    const tt = e.t + hash(burst) * P;
+    const cn = Math.floor(tt / P);
+    const tau = tt - cn * P;
+    const cx = e.W * (0.15 + 0.7 * hash(burst * 7.3 + cn * 3.1));
+    const cy = e.H * (0.18 + 0.3 * hash(burst * 5.9 + cn * 1.7));
+    const col = colOf(e, burst * 3 + (cn % 3));
+    const rise = 1.1;
+    if (tau < rise) {
+      if (k !== 0) return;
+      const q = tau / rise;
+      const y = e.H + 10 * e.sf - (e.H + 10 * e.sf - cy) * (1 - (1 - q) * (1 - q));
+      const x = cx + Math.sin(q * 20) * 3 * e.sf;
+      glow(ctx, x, y, e.size * 0.5, [255, 240, 200], e.op);
+      return;
+    }
+    const q = (tau - rise) / (P - rise - 0.4);
+    if (q > 1) return;
+    const ang = (k / per) * TAU + hash(burst + k) * 0.3;
+    const sp = e.H * (0.2 + 0.12 * hash(k * 3 + burst)) * (1 + e.drive * 0.4);
+    const out = 1 - Math.exp(-4 * q);
+    const x = cx + Math.cos(ang) * sp * out;
+    const y = cy + Math.sin(ang) * sp * out + q * q * e.H * 0.22;
+    glow(ctx, x, y, e.size * 0.85 * (1 - q * 0.6), col, (1 - q) * e.op);
+  },
+
+  /* two cannons pop; confetti flies on a ballistic arc and flutters down as it flips */
+  'Confetti Cannon': (ctx, e, i) => {
+    const a = hash(i), b = hash(i + 1), c = hash(i + 2), d = hash(i + 3);
+    const left = i % 2 === 0;
+    const G = e.H * 1.1;
+    const peak = e.H * (0.45 + 0.5 * c);
+    const vy = Math.sqrt(2 * G * peak);
+    const flight = (2 * vy) / G;
+    const q = fract(e.t * 0.2 + a);
+    const tau = q * flight * 1.15;
+    const ang = (left ? 1 : -1) * (0.25 + b * 0.45);
+    const vx = Math.sin(ang) * e.W * (0.35 + 0.3 * d);
+    const x0 = left ? e.W * 0.04 : e.W * 0.96;
+    const x = x0 + vx * tau + Math.sin(tau * 7 + d * 9) * 8 * e.sf;
+    const y = e.H - vy * tau + 0.5 * G * tau * tau;
+    if (y > e.H + 20) return;
+    const flip = Math.abs(Math.cos(e.t * 6 + a * 20));
+    const s = e.size * (0.9 + c * 0.8);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(e.t * 3 + a * 9);
+    ctx.fillStyle = rgba(colOf(e, i), (1 - Math.max(0, q - 0.85) / 0.15) * 0.95 * e.op);
+    ctx.fillRect(-s, (-s * 0.5) * Math.max(0.15, flip), s * 2, s * Math.max(0.15, flip));
+    ctx.restore();
+  },
+
+  /* moths spiral inward toward a candle in the middle and flutter their wings as they go */
+  'Moth to Flame': (ctx, e, i) => {
+    const a = hash(i), b = hash(i + 1), c = hash(i + 2), d = hash(i + 3);
+    const cx = e.W / 2;
+    const cy = e.H * 0.55;
+    if (i === 0) {
+      glow(ctx, cx, cy, e.size * (1.6 + e.drive * 1.2), [255, 215, 120], e.op);
+      glow(ctx, cx, cy, e.size * 0.8, [255, 255, 235], e.op);
+    }
+    const q = fract(e.t * 0.075 + a);
+    const R = Math.min(e.W, e.H) * (0.25 + 0.3 * b);
+    const r = Math.pow(1 - q, 1.4) * R + e.sf * 6;
+    const ang = a * TAU + e.t * 0.7 * (c > 0.5 ? 1 : -1) + q * q * 12 * (c > 0.5 ? 1 : -1);
+    const x = cx + Math.cos(ang) * r * (1 + 0.08 * Math.sin(e.t * 7 + d * 9));
+    const y = cy + Math.sin(ang) * r * 0.62 + Math.sin(e.t * 9 + a * 9) * 4 * e.sf;
+    const al = Math.min(1, q * 8, (1 - q) * 6 + 0.2) * e.op;
+    const flap = 0.25 + 0.75 * Math.abs(Math.sin(e.t * 16 + a * 9));
+    const s = e.size * (0.9 + c * 0.5);
+    const col = colOf(e, i);
+    ctx.fillStyle = rgba(col, 0.85 * al);
+    for (const sg of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(x + sg * s * 0.8 * flap, y, s * 0.9 * flap + 0.5, s * 0.55, sg * 0.5, 0, TAU);
+      ctx.fill();
+    }
+    dot(ctx, x, y, s * 0.35, [60, 50, 40], al);
+  },
+
+  /* dots surf along a travelling sine swell, tilting with its slope */
+  'Wave Surfers': (ctx, e, i) => {
+    const a = hash(i), b = hash(i + 1), c = hash(i + 2);
+    const x = fract(e.t * (0.04 + 0.05 * c) + a) * (e.W + 40 * e.sf) - 20 * e.sf;
+    const lane = e.H * (0.18 + 0.64 * b);
+    const amp = e.H * 0.075 * (1 + e.drive * 0.9);
+    const k = 0.0065 / e.sf;
+    const wy = (px: number) => lane + Math.sin(px * k + e.t * 1.4 + lane * 0.01) * amp;
+    const y = wy(x);
+    const slope = Math.atan2(wy(x + 4) - y, 4);
+    const col = colOf(e, i);
+    ctx.strokeStyle = rgba(col, 0.28 * e.op);
+    ctx.lineWidth = Math.max(1, e.size * 0.22);
+    ctx.beginPath();
+    for (let s = 0; s <= 6; s++) {
+      const px = x - s * 9 * e.sf;
+      if (s === 0) ctx.moveTo(px, wy(px));
+      else ctx.lineTo(px, wy(px));
+    }
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(slope);
+    ctx.fillStyle = rgba(col, 0.95 * e.op);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, e.size * 1.3, e.size * 0.55, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  },
+
+  /* beads ride a lemniscate (figure-eight); every third bead takes a smaller loop */
+  'Infinity Beads': (ctx, e, i) => {
+    const th = (i / Math.max(1, e.n)) * TAU + e.t * 0.5;
+    const ring = 0.65 + 0.35 * ((i % 3) / 2);
+    const sx = e.W * 0.3 * ring * (1 + e.bass * 0.08);
+    const den = 1 + Math.sin(th) * Math.sin(th);
+    let x = (sx * Math.cos(th)) / den;
+    let y = (sx * Math.sin(th) * Math.cos(th)) / den;
+    const tilt = Math.sin(e.t * 0.2) * 0.15;
+    const rx = x * Math.cos(tilt) - y * Math.sin(tilt);
+    const ry = x * Math.sin(tilt) + y * Math.cos(tilt);
+    x = e.W / 2 + rx;
+    y = e.H / 2 + ry * 1.3;
+    const depth = 0.6 + 0.4 * Math.cos(th);
+    glow(ctx, x, y, e.size * (0.55 + 0.5 * depth) * (1 + e.drive * 0.4), colOf(e, i % 3), (0.4 + 0.6 * depth) * e.op);
+  },
+
+  /* little lit vehicles in 12 lanes, driving in alternating directions at lane speed */
+  'Lane Traffic': (ctx, e, i) => {
+    const a = hash(i), b = hash(i + 1);
+    const lanes = 12;
+    const lane = i % lanes;
+    const dir = lane % 2 ? 1 : -1;
+    const sp = 0.05 + 0.025 * (lane % 5);
+    const len = e.size * (2.2 + 2.2 * b);
+    const x = fract(a + dir * e.t * sp) * (e.W + len * 4) - len * 2;
+    const y = ((lane + 0.5) / lanes) * e.H;
+    const col = colOf(e, i);
+    ctx.fillStyle = rgba(col, 0.9 * e.op);
+    ctx.fillRect(x - len / 2, y - e.size * 0.45, len, e.size * 0.9);
+    const hx = x + (dir * len) / 2;
+    const tx = x - (dir * len) / 2;
+    ctx.globalCompositeOperation = 'lighter';
+    dot(ctx, hx, y, e.size * (0.45 + e.drive * 0.3), [255, 245, 200], 0.9 * e.op);
+    dot(ctx, tx, y, e.size * 0.35, [255, 70, 70], 0.8 * e.op);
+    const g = ctx.createLinearGradient(hx, y, hx + dir * len * 2.2, y);
+    g.addColorStop(0, rgba([255, 245, 200], 0.25 * e.op));
+    g.addColorStop(1, rgba([255, 245, 200], 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(Math.min(hx, hx + dir * len * 2.2), y - e.size * 0.3, len * 2.2, e.size * 0.6);
+    ctx.globalCompositeOperation = 'source-over';
+  },
+
+  /* a radar sweep: contacts light up only when the beam passes and then fade out */
+  'Radar Blips': (ctx, e, i) => {
+    const a = hash(i), b = hash(i + 1);
+    const cx = e.W / 2;
+    const cy = e.H / 2;
+    const R = Math.min(e.W, e.H) * 0.46;
+    const sw = e.t * 1.2;
+    if (i === 0) {
+      ctx.strokeStyle = rgba(colOf(e, 0), 0.18 * e.op);
+      ctx.lineWidth = Math.max(1, e.sf);
+      for (let k = 1; k <= 4; k++) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, (R * k) / 4, 0, TAU);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(cx - R, cy);
+      ctx.lineTo(cx + R, cy);
+      ctx.moveTo(cx, cy - R);
+      ctx.lineTo(cx, cy + R);
+      ctx.stroke();
+      for (let s = 0; s < 14; s++) {
+        const aa = sw - s * 0.045;
+        ctx.strokeStyle = rgba(colOf(e, 0), (1 - s / 14) * 0.5 * e.op);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(aa) * R, cy + Math.sin(aa) * R);
+        ctx.stroke();
+      }
+    }
+    const ang = a * TAU;
+    const r = Math.sqrt(b) * R;
+    const since = fract((sw - ang) / TAU);
+    const k = Math.pow(1 - since, 2.6);
+    if (k < 0.02) return;
+    const x = cx + Math.cos(ang) * r;
+    const y = cy + Math.sin(ang) * r;
+    glow(ctx, x, y, e.size * (0.6 + 0.4 * k) * (1 + e.drive * 0.3), colOf(e, i), k * e.op);
+    ctx.strokeStyle = rgba(colOf(e, i), k * 0.5 * e.op);
+    ctx.lineWidth = Math.max(1, e.sf);
+    ctx.beginPath();
+    ctx.arc(x, y, e.size * (1 + (1 - k) * 4), 0, TAU);
+    ctx.stroke();
+  },
+
+  /* balls drop, bounce lower and lower (and squash on the floor), then are dropped again */
+  'Bouncy Balls': (ctx, e, i) => {
+    const a = hash(i), b = hash(i + 1), c = hash(i + 2);
+    const floor = e.H * (0.62 + 0.34 * b);
+    const x = hash(i + 7) * e.W;
+    const cyc = 3.2 + c * 1.6;
+    const tau = fract(e.t / cyc + a) * cyc;
+    const h0 = e.H * (0.3 + 0.35 * c) * (1 + e.bass * 0.15);
+    const per = 0.9;
+    const decay = Math.exp(-tau * 0.55);
+    const hgt = h0 * decay * Math.abs(Math.cos((Math.PI * tau) / per));
+    const near = clamp01(1 - hgt / (e.size * 3));
+    const r = e.size * (0.9 + c * 0.7);
+    const al = Math.min(1, tau * 4, (cyc - tau) * 2) * e.op;
+    const col = colOf(e, i);
+    ctx.fillStyle = rgba([0, 0, 0], 0.22 * al * (1 - hgt / (h0 + 1)));
+    ctx.beginPath();
+    ctx.ellipse(x, floor + r * 0.9, r * (1.1 - hgt / (h0 * 3 + 1)), r * 0.28, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = rgba(col, 0.95 * al);
+    ctx.beginPath();
+    ctx.ellipse(x, floor - hgt, r * (1 + near * 0.35), r * (1 - near * 0.3), 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = rgba([255, 255, 255], 0.4 * al);
+    ctx.beginPath();
+    ctx.arc(x - r * 0.3, floor - hgt - r * 0.3, r * 0.22, 0, TAU);
+    ctx.fill();
+  },
+
+  /* stars that never move — they only twinkle, flashing a four-point glint */
+  'Twinkle Glints': (ctx, e, i) => {
+    const a = hash(i), b = hash(i + 1), c = hash(i + 2), d = hash(i + 3);
+    const x = a * e.W;
+    const y = b * e.H;
+    const k = Math.pow(Math.max(0, Math.sin(e.t * (0.5 + 1.6 * c) + d * TAU)), 4);
+    const base = e.size * 0.25;
+    const s = base + k * e.size * 2.6 * (1 + e.treble * 0.6);
+    const col = colOf(e, i);
+    dot(ctx, x, y, base, col, (0.35 + 0.4 * k) * e.op);
+    if (k < 0.05) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(d * 0.5);
+    ctx.fillStyle = rgba(col, k * 0.95 * e.op);
+    ctx.beginPath();
+    ctx.moveTo(0, -s);
+    ctx.quadraticCurveTo(s * 0.08, -s * 0.08, s, 0);
+    ctx.quadraticCurveTo(s * 0.08, s * 0.08, 0, s);
+    ctx.quadraticCurveTo(-s * 0.08, s * 0.08, -s, 0);
+    ctx.quadraticCurveTo(-s * 0.08, -s * 0.08, 0, -s);
+    ctx.fill();
+    ctx.restore();
+    dot(ctx, x, y, s * 0.18, [255, 255, 255], k * e.op);
+  },
+
+  /* tiny fleas leap between random spots in parabolic hops, squashing as they land */
+  'Flea Hop': (ctx, e, i) => {
+    const a = hash(i), b = hash(i + 1), c = hash(i + 2);
+    const dur = 0.8 + c * 0.9;
+    const tt = e.t / dur + a * 17;
+    const idx = Math.floor(tt);
+    const u = tt - idx;
+    const px = (n: number) => (0.04 + 0.92 * hash(i * 53 + n * 1.37)) * e.W;
+    const py = (n: number) => e.H * (0.45 + 0.5 * hash(i * 71 + n * 2.11));
+    const x0 = px(idx), x1 = px(idx + 1);
+    const y0 = py(idx), y1 = py(idx + 1);
+    const hop = e.H * (0.08 + 0.14 * b) * (1 + e.drive * 0.5);
+    const gx = x0 + (x1 - x0) * u;
+    const gy = y0 + (y1 - y0) * u;
+    const y = gy - 4 * hop * u * (1 - u);
+    const squash = u < 0.12 ? 1 - u / 0.12 : u > 0.88 ? (u - 0.88) / 0.12 : 0;
+    const col = colOf(e, i);
+    ctx.fillStyle = rgba([0, 0, 0], 0.2 * e.op);
+    ctx.beginPath();
+    ctx.ellipse(gx, gy + e.size * 0.6, e.size * (1 - 3 * u * (1 - u) * 0.6), e.size * 0.28, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = rgba(col, 0.95 * e.op);
+    ctx.beginPath();
+    ctx.ellipse(gx, y, e.size * (0.8 + squash * 0.45), e.size * (0.8 - squash * 0.35), 0, 0, TAU);
+    ctx.fill();
+  },
+
+  /* instant jagged bolts that flash and vanish (no smooth motion — a strobe) */
+  'Lightning Zigzag': (ctx, e, i) => {
+    const a = hash(i), b = hash(i + 1), c = hash(i + 2);
+    const len = 0.6 + 1.8 * c;
+    const tt = e.t + a * 11;
+    const cn = Math.floor(tt / len);
+    const tau = (tt - cn * len) / len;
+    const thr = 0.86 - e.drive * 0.3;
+    if (hash(i * 31 + cn * 7.7) < thr) return;
+    const flash = 0.16;
+    if (tau > flash) return;
+    const k = 1 - tau / flash;
+    const x0 = hash(i * 13 + cn) * e.W;
+    const x1 = x0 + (hash(i * 17 + cn) - 0.5) * e.W * 0.25;
+    const y1 = e.H * (0.45 + 0.5 * b);
+    const segs = 9;
+    const col = colOf(e, i);
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.strokeStyle = pass === 0 ? rgba(col, 0.4 * k * e.op) : rgba([255, 255, 255], 0.95 * k * e.op);
+      ctx.lineWidth = pass === 0 ? Math.max(3, e.size * 0.9) : Math.max(1, e.size * 0.25);
+      ctx.beginPath();
+      ctx.moveTo(x0, 0);
+      for (let s = 1; s <= segs; s++) {
+        const q = s / segs;
+        const j = (hash(i * 19 + cn * 3 + s) - 0.5) * e.W * 0.06;
+        ctx.lineTo(x0 + (x1 - x0) * q + j, y1 * q);
+      }
+      ctx.stroke();
+    }
+  },
+
+  /* dots tracing a spirograph (a circle rolling inside a circle), three rosettes at once */
+  'Spirograph Dots': (ctx, e, i) => {
+    const gI = i % 3;
+    const rr = [0.3125, 0.4, 0.2][gI];
+    const dd = [0.8, 0.7, 0.9][gI];
+    const th = e.t * 0.5 * (gI === 1 ? -1 : 1) + i * 0.13;
+    const R = 1;
+    const k = (R - rr) / rr;
+    let x = (R - rr) * Math.cos(th) + dd * rr * Math.cos(k * th);
+    let y = (R - rr) * Math.sin(th) - dd * rr * Math.sin(k * th);
+    const sc = Math.min(e.W, e.H) * (0.33 + gI * 0.04) * (1 + e.bass * 0.07);
+    const rot = e.t * 0.08 * (gI + 1);
+    const rx = x * Math.cos(rot) - y * Math.sin(rot);
+    const ry = x * Math.sin(rot) + y * Math.cos(rot);
+    x = e.W / 2 + rx * sc;
+    y = e.H / 2 + ry * sc;
+    glow(ctx, x, y, e.size * (0.5 + 0.2 * gI) * (1 + e.drive * 0.4), colOf(e, gI * 2 + (i % 2)), e.op);
+  },
+
+  /* a dot painted on the rim of a rolling wheel: it traces a cycloid while the wheel crosses the screen */
+  'Cycloid Rollers': (ctx, e, i) => {
+    const a = hash(i), b = hash(i + 1), c = hash(i + 2), d = hash(i + 3);
+    const rr = e.H * (0.04 + 0.04 * b);
+    const cx = fract(e.t * (0.05 + 0.04 * c) + a) * (e.W + 4 * rr) - 2 * rr;
+    const floor = e.H * (0.55 + 0.4 * d);
+    const cy = floor - rr;
+    const ph = cx / rr;
+    const col = colOf(e, i);
+    ctx.strokeStyle = rgba(col, 0.18 * e.op);
+    ctx.lineWidth = Math.max(1, e.sf);
+    ctx.beginPath();
+    ctx.arc(cx, cy, rr, 0, TAU);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.sin(ph) * rr * 0.9, cy + Math.cos(ph) * rr * 0.9);
+    ctx.stroke();
+    for (let tr = 0; tr < 6; tr++) {
+      const p2 = ph - tr * 0.22;
+      const x2 = cx - tr * 0.22 * rr + Math.sin(p2) * rr * 0.9;
+      const y2 = cy + Math.cos(p2) * rr * 0.9;
+      dot(ctx, x2, y2, e.size * (0.75 - tr * 0.09) * (1 + e.drive * 0.3), col, (1 - tr * 0.15) * e.op);
+    }
+  },
+
+  /* grains slide to the neck of an hourglass, fall through and build a pile below */
+  'Hourglass Sand': (ctx, e, i) => {
+    const a = hash(i), b = hash(i + 1), c = hash(i + 2);
+    const cx = e.W / 2;
+    const cy = e.H / 2;
+    const hh = e.H * 0.4;
+    const hw = e.H * 0.22;
+    if (i === 0) {
+      ctx.strokeStyle = rgba(colOf(e, 0), 0.3 * e.op);
+      ctx.lineWidth = Math.max(1.5, e.sf * 2);
+      ctx.beginPath();
+      ctx.moveTo(cx - hw, cy - hh);
+      ctx.lineTo(cx + hw, cy - hh);
+      ctx.lineTo(cx + 3 * e.sf, cy);
+      ctx.lineTo(cx + hw, cy + hh);
+      ctx.lineTo(cx - hw, cy + hh);
+      ctx.lineTo(cx - 3 * e.sf, cy);
+      ctx.closePath();
+      ctx.stroke();
+    }
+    const q = fract(e.t * (0.07 + 0.04 * c) + a);
+    let x: number, y: number;
+    const sx = cx + (b - 0.5) * hw * 1.6;
+    const sy = cy - hh * (0.35 + 0.55 * c);
+    const pileY = cy + hh * 0.9 - hh * 0.55 * (1 - Math.abs(b - 0.5) * 2) * (0.4 + 0.6 * c);
+    const pileX = cx + (b - 0.5) * hw * 1.7;
+    if (q < 0.45) {
+      const s = q / 0.45;
+      const ease = s * s;
+      const ny = sy + (cy - sy) * ease;
+      x = cx + (sx - cx) * (1 - ease);
+      y = ny;
+    } else if (q < 0.8) {
+      const s = (q - 0.45) / 0.35;
+      x = cx + (pileX - cx) * s * s * 0.8 + Math.sin(s * 30 + a * 9) * 1.0 * e.sf;
+      y = cy + (pileY - cy) * s * s;
+    } else {
+      x = cx + (pileX - cx) * 0.8 + (pileX - (cx + (pileX - cx) * 0.8)) * (q - 0.8) / 0.2;
+      y = pileY;
+    }
+    const al = Math.min(1, q * 10, (1 - q) * 5 + 0.15) * e.op;
+    dot(ctx, x, y, e.size * (0.45 + 0.35 * c) * (1 + e.drive * 0.25), colOf(e, i), al);
+  },
+
+  /* campfire embers: they rise with random wobble, cool from yellow to red to ash and shrink */
+  'Campfire Embers': (ctx, e, i) => {
+    const a = hash(i), b = hash(i + 1), c = hash(i + 2), d = hash(i + 3);
+    const q = fract(e.t * (0.12 + 0.1 * c) + a);
+    const rise = e.H * (0.35 + 0.5 * c) * (1 + e.drive * 0.35);
+    const y = e.H * 0.96 - q * rise;
+    const x =
+      e.W * 0.5 + (b - 0.5) * e.W * 0.26 * (1 - q * 0.5) +
+      Math.sin(q * 13 + d * 9) * 30 * e.sf * q +
+      Math.sin(e.t * 0.4) * e.W * 0.02 * q;
+    const hot: [number, number, number] = [255, 235, 140];
+    const warm: [number, number, number] = [255, 110, 30];
+    const ash: [number, number, number] = [110, 40, 25];
+    const col: [number, number, number] =
+      q < 0.5
+        ? [hot[0] + (warm[0] - hot[0]) * q * 2, hot[1] + (warm[1] - hot[1]) * q * 2, hot[2] + (warm[2] - hot[2]) * q * 2]
+        : [warm[0] + (ash[0] - warm[0]) * (q - 0.5) * 2, warm[1] + (ash[1] - warm[1]) * (q - 0.5) * 2, warm[2] + (ash[2] - warm[2]) * (q - 0.5) * 2];
+    const flick = 0.7 + 0.3 * Math.sin(e.t * 30 + a * 40);
+    glow(ctx, x, y, e.size * (0.4 + 0.8 * (1 - q)) * (0.7 + 0.5 * e.treble), col, Math.min(1, (1 - q) * 1.3) * flick * e.op);
+  },
+
+  /* twin stars that circle each other while the pair itself drifts across the sky */
+  'Binary Stars': (ctx, e, i) => {
+    const p = Math.floor(i / 2);
+    const m = i % 2;
+    const cx = e.W * (0.1 + 0.8 * hash(p)) + Math.sin(e.t * 0.1 * (0.5 + hash(p + 1)) + p) * e.W * 0.08;
+    const cy = e.H * (0.12 + 0.76 * hash(p + 2)) + Math.cos(e.t * 0.08 * (0.5 + hash(p + 4)) + p * 2) * e.H * 0.07;
+    const ro = e.size * (3 + 4 * hash(p + 5)) * (1 + e.bass * 0.2);
+    const ang = e.t * (1.4 + hash(p + 3) * 2.2) + m * Math.PI;
+    const x = cx + Math.cos(ang) * ro * (m ? 0.75 : 1.0);
+    const y = cy + Math.sin(ang) * ro * (m ? 0.75 : 1.0) * 0.7;
+    if (m === 0) {
+      ctx.strokeStyle = rgba(colOf(e, p), 0.12 * e.op);
+      ctx.lineWidth = Math.max(1, e.sf);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, ro, ro * 0.7, 0, 0, TAU);
+      ctx.stroke();
+    }
+    glow(ctx, x, y, e.size * (m ? 0.6 : 0.95) * (1 + e.drive * 0.4), colOf(e, p * 2 + m), e.op);
   },
 };
 

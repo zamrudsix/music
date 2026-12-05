@@ -2,7 +2,7 @@
   import { onMount, onDestroy } from 'svelte';
   import { projectStore } from '../stores/project.svelte';
   import { audioEngine } from '../audio/player';
-  import { backgroundManager } from '../../features/backdrop';
+  import { backgroundManager, backdropEditor } from '../../features/backdrop';
   import { imageOverlayManager, videoOverlayManager } from '../../features/overlays';
   import { textOverlayManager } from '../../features/texts';
   import { tracklistOverlayRenderer } from '../../features/tracklist';
@@ -22,6 +22,31 @@
   const lyrics = new LyricRenderer();
 
   const fallbackFreq = new Uint8Array(128);
+
+  // Drag backdrop langsung di preview (aktif saat "Mode Geser" dinyalakan di panel Backdrop)
+  let dragStart: { x: number; y: number; ox: number; oy: number; w: number; h: number } | null = null;
+
+  function onDragDown(e: PointerEvent) {
+    const el = e.currentTarget as HTMLElement;
+    const r = el.getBoundingClientRect();
+    const bg = projectStore.project.background;
+    dragStart = { x: e.clientX, y: e.clientY, ox: bg.offsetX ?? 0, oy: bg.offsetY ?? 0, w: r.width, h: r.height };
+    el.setPointerCapture(e.pointerId);
+  }
+
+  function onDragMove(e: PointerEvent) {
+    if (!dragStart) return;
+    const bg = projectStore.project.background;
+    bg.offsetX = Math.max(-1, Math.min(1, dragStart.ox + (e.clientX - dragStart.x) / dragStart.w));
+    bg.offsetY = Math.max(-1, Math.min(1, dragStart.oy + (e.clientY - dragStart.y) / dragStart.h));
+  }
+
+  function onDragUp(e: PointerEvent) {
+    if (!dragStart) return;
+    dragStart = null;
+    (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+    projectStore.saveToDB();
+  }
 
   async function togglePlay() {
     if (projectStore.isPlaying) {
@@ -324,6 +349,22 @@
         width={projectStore.project.exportSettings.width}
         height={projectStore.project.exportSettings.height}
       ></canvas>
+
+      {#if backdropEditor.dragMode}
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div
+          class="absolute inset-0 z-20 cursor-move border-2 border-dashed border-amber-400/70 touch-none"
+          onpointerdown={onDragDown}
+          onpointermove={onDragMove}
+          onpointerup={onDragUp}
+          onpointercancel={onDragUp}
+          ondblclick={() => { projectStore.project.background.offsetX = 0; projectStore.project.background.offsetY = 0; projectStore.saveToDB(); }}
+        >
+          <span class="absolute top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-amber-500 text-neutral-950 text-[10px] font-semibold pointer-events-none">
+            Seret untuk geser backdrop · klik 2x = tengah
+          </span>
+        </div>
+      {/if}
 
       <!-- Center Floating Play/Pause Button -->
       <!-- svelte-ignore a11y_click_events_have_key_events -->

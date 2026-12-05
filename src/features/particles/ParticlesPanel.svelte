@@ -76,6 +76,26 @@
       <option value="DNA Helix">DNA Helix</option>
       <option value="Dot Grid Shockwave">Dot Grid Shockwave</option>
       <option value="Kaleido Shards">Kaleido Shards</option>
+      <option value="Lissajous Fairies">Lissajous Fairies</option>
+      <option value="Golden Spiral Bloom">Golden Spiral Bloom</option>
+      <option value="Pendulum Swing Row">Pendulum Swing Row</option>
+      <option value="Billiard Bounce">Billiard Bounce</option>
+      <option value="Firework Shells">Firework Shells</option>
+      <option value="Confetti Cannon">Confetti Cannon</option>
+      <option value="Moth to Flame">Moth to Flame</option>
+      <option value="Wave Surfers">Wave Surfers</option>
+      <option value="Infinity Beads">Infinity Beads</option>
+      <option value="Lane Traffic">Lane Traffic</option>
+      <option value="Radar Blips">Radar Blips</option>
+      <option value="Bouncy Balls">Bouncy Balls</option>
+      <option value="Twinkle Glints">Twinkle Glints</option>
+      <option value="Flea Hop">Flea Hop</option>
+      <option value="Lightning Zigzag">Lightning Zigzag</option>
+      <option value="Spirograph Dots">Spirograph Dots</option>
+      <option value="Cycloid Rollers">Cycloid Rollers</option>
+      <option value="Hourglass Sand">Hourglass Sand</option>
+      <option value="Campfire Embers">Campfire Embers</option>
+      <option value="Binary Stars">Binary Stars</option>
       </optgroup>
       <optgroup label="Klasik">
       <option value="Classic Particle Visualizer">Classic Particle Visualizer</option>

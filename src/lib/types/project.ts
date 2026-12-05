@@ -34,6 +34,10 @@ export interface BackgroundItem {
   trimEnd?: number;
   crop?: CropRect;
   motionEffect?: BackgroundMotionEffect;
+  /** Balik horizontal khusus item ini (digabung/XOR dengan flip global). */
+  flipH?: boolean;
+  /** Balik vertikal khusus item ini (digabung/XOR dengan flip global). */
+  flipV?: boolean;
 }
 
 export interface BackgroundConfig {
@@ -47,6 +51,16 @@ export interface BackgroundConfig {
   beatSensitivity: number;
   motionEffect?: BackgroundMotionEffect;
   motionIntensity?: number;
+  /** Mirror (balik kiri-kanan) seluruh backdrop. */
+  flipH?: boolean;
+  /** Balik atas-bawah seluruh backdrop. */
+  flipV?: boolean;
+  /** Geser backdrop, pecahan lebar kanvas (-1..1). 0 = tengah. */
+  offsetX?: number;
+  /** Geser backdrop, pecahan tinggi kanvas (-1..1). 0 = tengah. */
+  offsetY?: number;
+  /** Zoom tambahan buatan pengguna (1 = normal) agar geseran tidak menampakkan tepi kosong. */
+  userZoom?: number;
 }
 
 export type ParticlePreset = 
@@ -196,7 +210,27 @@ export type ParticlePreset =
   | 'Aurora Wisps'
   | 'DNA Helix'
   | 'Dot Grid Shockwave'
-  | 'Kaleido Shards';
+  | 'Kaleido Shards'
+  | 'Lissajous Fairies'
+  | 'Golden Spiral Bloom'
+  | 'Pendulum Swing Row'
+  | 'Billiard Bounce'
+  | 'Firework Shells'
+  | 'Confetti Cannon'
+  | 'Moth to Flame'
+  | 'Wave Surfers'
+  | 'Infinity Beads'
+  | 'Lane Traffic'
+  | 'Radar Blips'
+  | 'Bouncy Balls'
+  | 'Twinkle Glints'
+  | 'Flea Hop'
+  | 'Lightning Zigzag'
+  | 'Spirograph Dots'
+  | 'Cycloid Rollers'
+  | 'Hourglass Sand'
+  | 'Campfire Embers'
+  | 'Binary Stars';
 
 export interface ParticleConfig {
   enabled: boolean;
@@ -476,7 +510,27 @@ export type SpectrumStyle =
   | 'Constellation Net'
   | 'Domino Wave'
   | 'Arc Reactor HUD'
-  | 'Silk Flag';
+  | 'Silk Flag'
+  | 'City Skyline Windows'
+  | 'Vinyl Groove Record'
+  | 'Tesla Coil Arcs'
+  | 'Newton Cradle'
+  | 'Sunset Ocean Waves'
+  | 'Candle Flame Row'
+  | 'Rocket Launch'
+  | 'Double Helix Ladder'
+  | 'Analog VU Meters'
+  | 'Honeycomb Pulse'
+  | 'Ferris Wheel Lights'
+  | 'Clockwork Gears'
+  | 'Magnetic Field Lines'
+  | 'Lighthouse Beam'
+  | 'Subwoofer Cone'
+  | 'Iris Eye'
+  | 'Spider Web Tremor'
+  | 'Stage Spotlights'
+  | 'Mixing Console Faders'
+  | 'Kaleidoscope Mandala';
 
 export interface SpectrumConfig {
   id?: string;

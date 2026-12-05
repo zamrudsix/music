@@ -20,7 +20,7 @@ import { LyricRenderer } from '../../features/lyrics/lyrics';
 import { textOverlayManager } from '../../features/texts/textOverlay.svelte';
 import { tracklistOverlayRenderer } from '../../features/tracklist/tracklistOverlay.svelte';
 import { computeOverlayTransition } from '../utils/transition';
-import { computeImageMotion, computeTransition, type MotionTransform } from '../utils/motion';
+import { computeImageMotion, computeTransition, resolveBackdropAdjust, applyBackdropAdjust, type BackdropAdjust, type MotionTransform } from '../utils/motion';
 import type { ProjectConfig, BackgroundItem, ImageOverlayItem, VideoOverlayItem } from '../types/project';
 
 // Register AAC Encoder polyfill (critical for Safari/WebKit/Tauri which lack WebCodecs AudioEncoder)
@@ -1305,7 +1305,8 @@ async function drawBackground(
     videoDurationsMap,
     videoDecoders,
     activeMotion,
-    transitionState.activeTransform
+    transitionState.activeTransform,
+    resolveBackdropAdjust(bgConfig, activeItem)
   );
 
   // Transition next slide
@@ -1329,7 +1330,8 @@ async function drawBackground(
       videoDurationsMap,
       videoDecoders,
       nextMotion,
-      transitionState.nextTransform
+      transitionState.nextTransform,
+      resolveBackdropAdjust(bgConfig, nextItem)
     );
   }
 
@@ -1362,7 +1364,8 @@ async function drawSingleBgItem(
   videoDurationsMap: Record<string, number> = {},
   videoDecoders: Map<string, VideoDecoderItem> = new Map(),
   motion?: MotionTransform | null,
-  transitionTransform?: { translateX: number; translateY: number; scale: number }
+  transitionTransform?: { translateX: number; translateY: number; scale: number },
+  adjust?: BackdropAdjust
 ): Promise<void> {
   if (alpha <= 0.001) return;
   let sourceCanvas: CanvasImageSource | null = null;
@@ -1446,6 +1449,8 @@ async function drawSingleBgItem(
   const cx = width / 2;
   const cy = height / 2;
   ctx.translate(cx, cy);
+
+  if (adjust) applyBackdropAdjust(ctx, adjust, width, height);
 
   if (transitionTransform) {
     if (transitionTransform.translateX || transitionTransform.translateY) {

@@ -1,3 +1,18 @@
+## [v4.3.74] - 2026-12-05 (Backdrop Mirror/Geser, +20 Spectrum, +20 Particles)
+
+### 🖼️ Backdrop — Mirror, Balik & Geser (seketika, live di preview & export)
+- Bagian baru **Mirror, Balik & Geser Backdrop**: tombol **Mirror (Kiri-Kanan)** dan **Balik (Atas-Bawah)** langsung berlaku ke semua backdrop.
+- Tombol kecil **mirror / balik per gambar** di daftar Background Assets (digabung dengan flip global, jadi bisa dibalik satu gambar saja).
+- **Geser Backdrop di Preview (Drag)**: nyalakan modus, lalu seret gambar langsung di preview; klik 2x untuk kembali ke tengah. Ada juga slider **Geser X / Y** dan **Zoom Backdrop** (zoom > 100% agar geseran tidak menampakkan tepi kosong). Tombol **Reset** mengembalikan semuanya.
+- Hasil export identik dengan preview (helper bersama di `lib/utils/motion.ts`, dipakai `background.svelte.ts` dan `render.worker.ts`). Berlaku untuk gambar maupun video.
+
+### 🎛️ Spectrum — 20 style unik baru (total 44 di kategori "Unik")
+City Skyline Windows · Vinyl Groove Record · Tesla Coil Arcs · Newton Cradle · Sunset Ocean Waves · Candle Flame Row · Rocket Launch · Double Helix Ladder · Analog VU Meters · Honeycomb Pulse · Ferris Wheel Lights · Clockwork Gears · Magnetic Field Lines · Lighthouse Beam · Subwoofer Cone · Iris Eye · Spider Web Tremor · Stage Spotlights · Mixing Console Faders · Kaleidoscope Mandala.
+
+### ✨ Particles — 20 preset unik baru (total 45 di grup "Unik")
+Lissajous Fairies · Golden Spiral Bloom · Pendulum Swing Row · Billiard Bounce · Firework Shells · Confetti Cannon · Moth to Flame · Wave Surfers · Infinity Beads · Lane Traffic · Radar Blips · Bouncy Balls · Twinkle Glints · Flea Hop · Lightning Zigzag · Spirograph Dots · Cycloid Rollers · Hourglass Sand · Campfire Embers · Binary Stars.
+- Tiap preset punya hukum gerak sendiri (kurva parametrik, pantulan, balistik, spiral emas, dll.) dan tetap murni fungsi waktu lagu: preview = export.
+
 ## [v4.3.73] - 2026-12-03 (Cover lagu Kie, Spectrum Unik, Particles Unik)
 
 ### 🎤 Kie Studio — mode "Unggah Cover"
