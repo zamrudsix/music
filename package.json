@@ -1,7 +1,7 @@
 {
   "name": "poncomod",
   "private": true,
-  "version": "4.3.75",
+  "version": "4.3.76",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -1,3 +1,10 @@
+## [v4.3.76] - 2026-12-11 (Layar Penuh: X/Y bebas digeser)
+
+### 🎬 Overlay Video & Gambar — Layar Penuh
+- **Perbaikan geser X/Y**: sebelumnya video digeser utuh sehingga muncul celah kosong di tepi dan geseran terasa kurang. Sekarang X/Y menggeser area yang terlihat di dalam video (seperti object-position), jadi tepi video selalu menempel layar, tanpa celah.
+- Slider **Zoom (1x–3x)** baru pada mode Cover/Fill: naikkan zoom agar ada ruang geser bebas ke kiri/kanan/atas/bawah. Saat Layar Penuh dinyalakan, zoom otomatis 1.3x.
+- Hasil **export sekarang sama dengan preview**: sebelumnya render export mengabaikan X/Y saat Layar Penuh.
+
 ## [v4.3.75] - 2026-12-05 (Backdrop mirror/geser, +20 Spectrum, +20 Particles)
 
 ### 🖼️ Backdrop — Mirror, Balik & Geser

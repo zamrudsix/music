@@ -20,6 +20,7 @@ import { LyricRenderer } from '../../features/lyrics/lyrics';
 import { textOverlayManager } from '../../features/texts/textOverlay.svelte';
 import { tracklistOverlayRenderer } from '../../features/tracklist/tracklistOverlay.svelte';
 import { computeOverlayTransition } from '../utils/transition';
+import { computeFullScreenRect } from '../utils/fullscreenRect';
 import { applyBackdropView } from '../utils/backdropView';
 import { computeImageMotion, computeTransition, type MotionTransform } from '../utils/motion';
 import type { ProjectConfig, BackgroundItem, ImageOverlayItem, VideoOverlayItem } from '../types/project';
@@ -1556,8 +1557,8 @@ async function drawVideoOverlays(
     const sens = item.beatSensitivity ?? 1.0;
     const beatFactor = 1.0 + (rawBeatFactor - 1.0) * sens;
     const isFull = !!item.isFullScreen;
-    const posX = isFull ? width / 2 : (item.x ?? 0.5) * width;
-    let posY = (isFull ? height / 2 : (item.y ?? 0.5) * height) + transState.offsetY;
+    let posX = (item.x ?? 0.5) * width;
+    let posY = ((item.y ?? 0.5) * height) + transState.offsetY;
     let rawOpacity = typeof item.opacity === 'number' && Number.isFinite(item.opacity) ? item.opacity : 1.0;
     let drawAlpha = Math.max(0, Math.min(1, rawOpacity * transState.alphaMultiplier));
     let animScale = 1.0 * transState.scaleMultiplier;
@@ -1584,20 +1585,11 @@ async function drawVideoOverlays(
     let drawH: number;
 
     if (isFull) {
-      const fitMode = item.fitMode || 'cover';
-      if (fitMode === 'fill') {
-        drawW = width * animScale * beatScale;
-        drawH = height * animScale * beatScale;
-      } else if (fitMode === 'fit') {
-        const s = Math.min(width / vidW, height / vidH);
-        drawW = vidW * s * animScale * beatScale;
-        drawH = vidH * s * animScale * beatScale;
-      } else {
-        // cover (default)
-        const s = Math.max(width / vidW, height / vidH);
-        drawW = vidW * s * animScale * beatScale;
-        drawH = vidH * s * animScale * beatScale;
-      }
+      const r = computeFullScreenRect(item.fitMode, vidW, vidH, width, height, animScale * beatScale, item.fullZoom, item.x, item.y);
+      drawW = r.drawW;
+      drawH = r.drawH;
+      posY = r.cy + (posY - (item.y ?? 0.5) * height);
+      posX = r.cx;
     } else {
       const baseScale = item.scale ?? 1.0;
       const scale = baseScale * beatScale * animScale;
@@ -1652,8 +1644,8 @@ function drawImageOverlays(
       const imgBeat = 1.0 + (rawBeatFactor - 1.0) * sens;
       const isFull = !!imgItem.isFullScreen;
 
-      const posX = isFull ? width / 2 : (imgItem.x ?? 0.5) * width;
-      let posY = (isFull ? height / 2 : (imgItem.y ?? 0.5) * height) + transState.offsetY;
+      let posX = (imgItem.x ?? 0.5) * width;
+      let posY = ((imgItem.y ?? 0.5) * height) + transState.offsetY;
       let rawOpacity = typeof imgItem.opacity === 'number' && Number.isFinite(imgItem.opacity) ? imgItem.opacity : 1.0;
       let drawAlpha = Math.max(0, Math.min(1, rawOpacity * transState.alphaMultiplier));
       let animScale = 1.0 * transState.scaleMultiplier;
@@ -1679,20 +1671,11 @@ function drawImageOverlays(
       let drawH: number;
 
       if (isFull) {
-        const fitMode = imgItem.fitMode || 'cover';
-        if (fitMode === 'fill') {
-          drawW = width * animScale * beatScale;
-          drawH = height * animScale * beatScale;
-        } else if (fitMode === 'fit') {
-          const s = Math.min(width / bmp.width, height / bmp.height);
-          drawW = bmp.width * s * animScale * beatScale;
-          drawH = bmp.height * s * animScale * beatScale;
-        } else {
-          // cover (default)
-          const s = Math.max(width / bmp.width, height / bmp.height);
-          drawW = bmp.width * s * animScale * beatScale;
-          drawH = bmp.height * s * animScale * beatScale;
-        }
+        const r = computeFullScreenRect(imgItem.fitMode, bmp.width, bmp.height, width, height, animScale * beatScale, imgItem.fullZoom, imgItem.x, imgItem.y);
+        drawW = r.drawW;
+        drawH = r.drawH;
+        posY = r.cy + (posY - (imgItem.y ?? 0.5) * height);
+        posX = r.cx;
       } else {
         const baseScale = (imgItem.scale ?? 1.0) * scaleFactor;
         const scale = baseScale * beatScale * animScale;

@@ -1,5 +1,6 @@
 import type { ImageOverlayItem } from '../../lib/types/project';
 import { computeOverlayTransition } from '../../lib/utils/transition';
+import { computeFullScreenRect } from '../../lib/utils/fullscreenRect';
 import { isDesktop } from '../../lib/utils/platform';
 
 export class ImageOverlayManager {
@@ -121,8 +122,7 @@ export class ImageOverlayManager {
       const beatFactor = 1.0 + (rawBeatFactor - 1.0) * sensitivity;
 
       const isFull = !!item.isFullScreen;
-      // Allow shifting even in full screen
-      const posX = (item.x ?? 0.5) * width;
+      let posX = (item.x ?? 0.5) * width;
       let posY = ((item.y ?? 0.5) * height) + transState.offsetY;
       let rawOpacity = typeof item.opacity === 'number' && Number.isFinite(item.opacity) ? item.opacity : 1.0;
       let drawAlpha = Math.max(0, Math.min(1, rawOpacity * transState.alphaMultiplier));
@@ -152,20 +152,11 @@ export class ImageOverlayManager {
       let drawH: number;
 
       if (isFull) {
-        const fitMode = item.fitMode || 'cover';
-        if (fitMode === 'fill') {
-          drawW = width * animScale * beatScale;
-          drawH = height * animScale * beatScale;
-        } else if (fitMode === 'fit') {
-          const s = Math.min(width / naturalW, height / naturalH);
-          drawW = naturalW * s * animScale * beatScale;
-          drawH = naturalH * s * animScale * beatScale;
-        } else {
-          // cover (default)
-          const s = Math.max(width / naturalW, height / naturalH);
-          drawW = naturalW * s * animScale * beatScale;
-          drawH = naturalH * s * animScale * beatScale;
-        }
+        const r = computeFullScreenRect(item.fitMode, naturalW, naturalH, width, height, animScale * beatScale, item.fullZoom, item.x, item.y);
+        drawW = r.drawW;
+        drawH = r.drawH;
+        posY = r.cy + (posY - (item.y ?? 0.5) * height);
+        posX = r.cx;
       } else {
         const baseScale = (item.scale ?? 1.0) * scaleFactor;
         const scale = baseScale * beatScale * animScale;

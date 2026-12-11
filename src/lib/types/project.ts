@@ -643,6 +643,7 @@ export interface ImageOverlayItem {
   rotation: number;
   isFullScreen?: boolean;
   fitMode?: OverlayFitMode;
+  fullZoom?: number; // zoom mode layar penuh (1-4x), memberi ruang geser X/Y
   blendMode?: VideoBlendMode;
   animation?: OverlayAnimationType;
   followBeat: boolean;
@@ -668,6 +669,7 @@ export interface VideoOverlayItem {
   opacity: number;
   isFullScreen?: boolean;
   fitMode?: OverlayFitMode;
+  fullZoom?: number; // zoom mode layar penuh (1-4x), memberi ruang geser X/Y
   blendMode: VideoBlendMode;
   chromaKey: {
     enabled: boolean;

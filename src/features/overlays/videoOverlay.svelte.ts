@@ -1,5 +1,6 @@
 import type { VideoOverlayItem } from '../../lib/types/project';
 import { computeOverlayTransition } from '../../lib/utils/transition';
+import { computeFullScreenRect } from '../../lib/utils/fullscreenRect';
 import { isDesktop } from '../../lib/utils/platform';
 
 export class VideoOverlayManager {
@@ -154,8 +155,7 @@ export class VideoOverlayManager {
 
       const beatFactor = beatFactorMap[item.id] ?? 1.0;
       const isFull = !!item.isFullScreen;
-      // Allow shifting even in full screen mode (user can pan left/right/up/down)
-      const posX = (item.x ?? 0.5) * width;
+      let posX = (item.x ?? 0.5) * width;
       let posY = ((item.y ?? 0.5) * height) + transState.offsetY;
       let rawOpacity = typeof item.opacity === 'number' && Number.isFinite(item.opacity) ? item.opacity : 1.0;
       let drawAlpha = Math.max(0, Math.min(1, rawOpacity * transState.alphaMultiplier));
@@ -185,20 +185,13 @@ export class VideoOverlayManager {
       let drawH: number;
 
       if (isFull) {
-        const fitMode = item.fitMode || 'cover';
-        if (fitMode === 'fill') {
-          drawW = width * animScale * beatScale;
-          drawH = height * animScale * beatScale;
-        } else if (fitMode === 'fit') {
-          const s = Math.min(width / vidW, height / vidH);
-          drawW = vidW * s * animScale * beatScale;
-          drawH = vidH * s * animScale * beatScale;
-        } else {
-          // cover (default)
-          const s = Math.max(width / vidW, height / vidH);
-          drawW = vidW * s * animScale * beatScale;
-          drawH = vidH * s * animScale * beatScale;
-        }
+        // X/Y menggeser area terlihat di dalam video (tanpa celah), zoom memberi ruang geser
+        const r = computeFullScreenRect(item.fitMode, vidW, vidH, width, height, animScale * beatScale, item.fullZoom, item.x, item.y);
+        drawW = r.drawW;
+        drawH = r.drawH;
+        // pertahankan offset transisi/floating yang sudah ditambahkan ke posY
+        posY = r.cy + (posY - (item.y ?? 0.5) * height);
+        posX = r.cx;
       } else {
         const baseScale = item.scale ?? 1.0;
         const scale = baseScale * beatScale * animScale;

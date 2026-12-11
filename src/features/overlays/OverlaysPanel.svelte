@@ -320,6 +320,7 @@
                 bind:checked={vid.isFullScreen} 
                 onchange={() => {
                   if (vid.isFullScreen && !vid.fitMode) vid.fitMode = 'cover';
+                  if (vid.isFullScreen && !vid.fullZoom) vid.fullZoom = 1.3;
                   projectStore.saveToDB();
                 }} 
                 class="accent-cyan-500 w-4 h-4 cursor-pointer" 
@@ -338,6 +339,10 @@
                   <option value="fill">Fill (Regang Pas 100% Layar)</option>
                   <option value="fit">Fit (Seluruh Video Terlihat Proporsional)</option>
                 </select>
+              </div>
+              <div>
+                <span class="text-neutral-500 block mb-1 text-[10px]">Zoom: {(vid.fullZoom ?? 1).toFixed(2)}x (naikkan agar X/Y bebas digeser)</span>
+                <input type="range" min="1" max="3" step="0.05" bind:value={vid.fullZoom} onchange={() => projectStore.saveToDB()} class="w-full accent-cyan-500 cursor-pointer" />
               </div>
             {/if}
           </div>
@@ -647,6 +652,7 @@
                 bind:checked={img.isFullScreen} 
                 onchange={() => {
                   if (img.isFullScreen && !img.fitMode) img.fitMode = 'cover';
+                  if (img.isFullScreen && !img.fullZoom) img.fullZoom = 1.3;
                   projectStore.saveToDB();
                 }} 
                 class="accent-cyan-500 w-4 h-4 cursor-pointer" 
@@ -665,6 +671,10 @@
                   <option value="fill">Fill (Regang Pas 100% Layar)</option>
                   <option value="fit">Fit (Seluruh Gambar Terlihat Proporsional)</option>
                 </select>
+              </div>
+              <div>
+                <span class="text-neutral-500 block mb-1 text-[10px]">Zoom: {(img.fullZoom ?? 1).toFixed(2)}x (naikkan agar X/Y bebas digeser)</span>
+                <input type="range" min="1" max="3" step="0.05" bind:value={img.fullZoom} onchange={() => projectStore.saveToDB()} class="w-full accent-cyan-500 cursor-pointer" />
               </div>
             {/if}
           </div>
