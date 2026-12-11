@@ -10,12 +10,8 @@ export interface FullScreenRect {
 /**
  * Hitung kotak gambar untuk overlay "Layar Penuh".
  *
- * Mode cover/fill bekerja seperti CSS `object-position`:
- *  - X/Y (0..1) menggeser area yang TERLIHAT di dalam kelebihan ukuran video,
- *    sehingga tepi video tidak pernah menjauh dari tepi layar (tidak ada celah/garis hitam).
- *  - X=0% -> tepi kiri video menempel tepi kiri layar, X=100% -> tepi kanan menempel tepi kanan.
- *  - Y=0% -> tepi atas menempel di atas, Y=100% -> tepi bawah menempel di bawah.
- *  - `zoom` (1x-4x) memperbesar video sehingga ada ruang geser yang bebas di kedua arah.
+ * Mode cover/fill: X/Y (0..1) bebas menggeser video ke seluruh area (tanpa batas ruang zoom).
+ *  - `zoom` (1x-4x) hanya memperbesar/mengecilkan ukuran, tidak membatasi geseran.
  *
  * Mode fit: video lebih kecil dari layar, X/Y menaruh posisi bebas seperti biasa.
  */
@@ -57,11 +53,12 @@ export function computeFullScreenRect(
     return { cx: px * canvasW, cy: py * canvasH, drawW, drawH };
   }
 
-  const slackX = Math.max(0, drawW - canvasW);
-  const slackY = Math.max(0, drawH - canvasH);
+  // Geser BEBAS: X/Y 0..100% menyapu seluruh lebar/tinggi video melewati layar
+  // (X=0% video sepenuhnya di kanan layar, X=100% sepenuhnya di kiri layar, 50% = tengah).
+  // Tidak dibatasi ruang zoom, jadi bisa dinaik-turunkan berapa pun skalanya.
   return {
-    cx: canvasW / 2 + (0.5 - px) * slackX,
-    cy: canvasH / 2 + (0.5 - py) * slackY,
+    cx: canvasW / 2 + (0.5 - px) * (drawW + canvasW),
+    cy: canvasH / 2 + (0.5 - py) * (drawH + canvasH),
     drawW,
     drawH,
   };

@@ -1,3 +1,8 @@
+## [v4.3.77] - 2026-12-11 (Layar Penuh: geser X/Y tanpa batas)
+
+### 🎬 Overlay Video & Gambar — Layar Penuh
+- X/Y sekarang **bebas digeser tanpa batas** berapa pun Zoom-nya (sebelumnya terbatas ruang kelebihan zoom). Slider menyapu dari video di luar layar sisi satu ke sisi lainnya; 50% = tengah. Preview dan export sama.
+
 ## [v4.3.76] - 2026-12-11 (Layar Penuh: X/Y bebas digeser)
 
 ### 🎬 Overlay Video & Gambar — Layar Penuh
