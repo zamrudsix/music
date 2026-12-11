@@ -1,3 +1,11 @@
+## [v4.3.78] - 2026-12-11 (Y sampai 200%, versi file rilis sinkron)
+
+### 🎬 Overlay Video & Gambar
+- Slider **Y** sekarang bisa digeser sampai **200%** (sebelumnya maksimal 100%), untuk mode biasa maupun Layar Penuh; preview dan export sama.
+
+### 📦 Rilis
+- Nama file installer (.exe/.msi/.dmg) kini otomatis mengikuti versi tag (sebelumnya masih tertulis 4.3.72). Versi di `tauri.conf.json` & `package.json` disinkronkan dari tag saat build.
+
 ## [v4.3.77] - 2026-12-11 (Layar Penuh: geser X/Y tanpa batas)
 
 ### 🎬 Overlay Video & Gambar — Layar Penuh

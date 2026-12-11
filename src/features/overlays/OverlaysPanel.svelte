@@ -355,7 +355,7 @@
             </div>
             <div>
               <span class="text-neutral-500 block mb-1">Y: {Math.round(vid.y * 100)}% (geser atas/bawah)</span>
-              <input type="range" min="0.0" max="1.0" step="0.01" bind:value={vid.y} onchange={() => projectStore.saveToDB()} class="w-full accent-cyan-500 cursor-pointer" />
+              <input type="range" min="0.0" max="2.0" step="0.01" bind:value={vid.y} onchange={() => projectStore.saveToDB()} class="w-full accent-cyan-500 cursor-pointer" />
             </div>
           </div>
 
@@ -687,7 +687,7 @@
               </div>
               <div>
                 <span class="text-neutral-500 block mb-1">Y: {Math.round(img.y * 100)}%</span>
-                <input type="range" min="0.0" max="1.0" step="0.01" bind:value={img.y} onchange={() => projectStore.saveToDB()} class="w-full accent-cyan-500 cursor-pointer" />
+                <input type="range" min="0.0" max="2.0" step="0.01" bind:value={img.y} onchange={() => projectStore.saveToDB()} class="w-full accent-cyan-500 cursor-pointer" />
               </div>
             </div>
 

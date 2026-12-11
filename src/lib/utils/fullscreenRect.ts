@@ -29,7 +29,7 @@ export function computeFullScreenRect(
   const mode = fitMode || 'cover';
   const z = Math.max(1, Math.min(4, Number.isFinite(zoom as number) ? (zoom as number) : 1));
   const px = Math.max(0, Math.min(1, x ?? 0.5));
-  const py = Math.max(0, Math.min(1, y ?? 0.5));
+  const py = Math.max(0, Math.min(2, y ?? 0.5)); // Y boleh sampai 200%
 
   let baseW: number;
   let baseH: number;
